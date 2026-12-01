@@ -25,7 +25,7 @@ Before editing any file inside a challenge directory:
 - **Never attempt to solve challenges:** Do not attempt to bypass, trigger, or solve any challenge in any form without explicit approval and only upon request.
 - **Preserve DOM/API & relative paths:** Keep element IDs, `data-*` attributes, form field names, runtime/proxy/init mechanics, and relative routes (`./api/...`, `../../login`) intact.
 - **Preserve executable permissions (`100755`):** `.init` and all challenge shebang executables must keep executable bits and their `#!` shebang intact.
-- **Verify hosted challenge:** Before finishing, verify hosting the challenge in `pwmcollege/challenge-web` (`linux/amd64`) per [INFRASTRUCTURE.md](INFRASTRUCTURE.md) (prompt the author if Docker is unavailable).
+- **Verify hosted challenge:** Before finishing, verify hosting the challenge in the target Docker image per [INFRASTRUCTURE.md](INFRASTRUCTURE.md) (prompt the author if Docker is unavailable).
 - **New Challenges & Modules:** Register new challenges in `module.yml` (`id`, `name`, `type: challenge`) with a `DESCRIPTION.md`, and add new modules to [dojo.yml](dojo.yml).
 
 ## `.init` Permissions & `exec-suid` Gate

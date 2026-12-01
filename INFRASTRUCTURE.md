@@ -7,7 +7,7 @@ Deployment image/Docker verification workflow, platform YAML cascade, runtime pr
 ## Deployment Image & Verification
 
 - **Target Image & Workflow:** Challenges deploy on `pwmcollege/challenge-web` (`linux/amd64`; omit `:latest` by default; source: `https://github.com/pwmcollege/challenge-images`). Docker is the default workflow—prompt the author if unavailable.
-- **Dev vs. Verification:** Non-Docker previews are allowed during UI iteration, **but verify hosting the challenge in `pwmcollege/challenge-web` (`linux/amd64`) before claiming work is done.**
+- **Dev vs. Verification:** Non-Docker previews are allowed during UI iteration, **but verify hosting the challenge in the target Docker image before claiming work is done.**
 - **Deployed-State Simulation (Final Pass Only):** Unrestricted networking/resources are fine during development; in the **final pass before calling work done**, lock down outbound networking (prefer an `--internal` bridge when `.init` configures `eth0`, or `--network none`; proxy UI locally if needed) and cap resources (`--cpus 4 --memory 4g`).
 - **Simulation Mount & Non-Root Parity:** Never bind-mount a challenge dir read-write at `/challenge` (`.init` `chmod` mutates host repo permissions)—mount `:ro` elsewhere and `cp -rL` into `/challenge`. Run `.init` as `root`, then verify runtime UI/routes as unprivileged `uid 1000` (using a `0400 root:root` dummy `/flag` if needed; never attempt to solve unless asked).
 - **Privileged Test Containers (Ask First):** **Never attempt to install Kata Containers on the author's local machine.** Using `--privileged` or added privileges (e.g., `--cap-add=...`) during local Docker testing is allowed, **but ask the author first**:
