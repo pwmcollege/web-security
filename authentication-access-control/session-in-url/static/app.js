@@ -84,13 +84,34 @@ if (compose) {
         retryHandler();
     });
 
+    async function hideNotice() {
+        clearTimeout(noticeTimer);
+        if (notice.hidden) return;
+
+        notice.dataset.closing = "";
+
+        const animations = notice.getAnimations();
+        if (animations.length > 0) {
+            await Promise.race([
+                Promise.allSettled(animations.map((animation) => animation.finished)),
+                new Promise((resolve) => setTimeout(resolve, 400)),
+            ]);
+        }
+
+        if (notice.hasAttribute("data-closing")) {
+            notice.removeAttribute("data-closing");
+            notice.hidden = true;
+        }
+    }
+
     function showNotice(text, retryAction) {
         clearTimeout(noticeTimer);
         notice.querySelector("span").textContent = text;
         retry.hidden = !retryAction;
         retryHandler = retryAction || null;
+        notice.removeAttribute("data-closing");
         notice.hidden = false;
-        if (!retryAction) noticeTimer = setTimeout(() => { notice.hidden = true; }, 4500);
+        if (!retryAction) noticeTimer = setTimeout(hideNotice, 4500);
     }
 
     const logout = menu.querySelector("form");
@@ -171,7 +192,7 @@ if (compose) {
             const incoming = next.querySelector(`template[data-folder="${folder}"]`);
             if (!incoming) throw new Error();
             source = next;
-            if (!retry.hidden) notice.hidden = true;
+            if (!retry.hidden) hideNotice();
             if (!renderedTemplate.content.isEqualNode(incoming.content)) {
                 const message = history.state?.message;
                 const focus = workspace.contains(document.activeElement) ? (message ? "message" : "folder") : "";
