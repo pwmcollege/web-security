@@ -3,7 +3,7 @@
 {% set asset_base = 'https://cdn.internal/' if request.host.split(':', 1)[0]|lower == 'challenge.internal' else root ~ 'assets/' %}
 {% macro wordmark(spacing="") -%}
     <a class="wordmark {{ spacing }}"
-       href="{{ '#inbox' if me is defined else './' }}"{% if me is defined %} data-folder="inbox"{% endif %} aria-label="Mail home"><span>Mail<span class="ms-0.5 inline-block size-1 rounded-full bg-[#a1a1aa] forced-colors:bg-[CanvasText] forced-colors:forced-color-adjust-none" aria-hidden="true"></span></span></a>
+       href="{{ '#inbox' if me is defined else './' }}"{% if me is defined %} data-folder="inbox"{% endif %} aria-label="Mail home"><span>Mail<span class="brand-dot ms-0.5 inline-block size-1 rounded-full bg-muted/50" aria-hidden="true"></span></span></a>
 {%- endmacro %}
 <!doctype html>
 <html lang="en" class="scheme-light">
@@ -20,7 +20,7 @@
     {% if me is defined %}<script src="{{ asset_base }}motion/motion.min.js" async></script>{% endif %}
     <script src="{{ root }}static/app.js" defer></script>
 </head>
-<body class="@container flex h-dvh flex-col bg-white font-sans text-base leading-[1.5] text-ink antialiased">
+<body class="@container flex h-dvh flex-col bg-white font-sans text-base leading-normal text-ink antialiased">
     {% block content %}{% endblock %}
 </body>
 </html>

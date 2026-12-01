@@ -1,98 +1,101 @@
 {% extends "layout.html" %}
 {% block title %}Inbox · Mail{% endblock %}
 {% block content %}
-    <header class="relative z-1 mx-auto mt-4 flex min-h-14 w-[min(80%,64rem)] flex-none items-center gap-3
-                   rounded-full bg-[#fafafa] py-1 ps-[clamp(0.75rem,2vw,1.5rem)] pe-[0.4375rem] shadow-floating
-                   @max-[36rem]:w-[calc(100%-1.5rem)] @max-[22rem]:gap-1 @max-[22rem]:ps-3 @max-[22rem]:pe-1
-                   @max-[14rem]:w-[calc(100%-0.5rem)] @max-[14rem]:ps-1.5">
+    <header class="relative z-1 mx-auto mt-4 flex w-full max-w-5xl flex-none items-center justify-between gap-3 px-8 ps-11.5
+                   @max-3xl:max-w-xl @max-3xl:px-3 @max-3xl:ps-5.5 @max-3xl:has-[+[data-reading]]:ps-3
+                   @max-md:px-2 @max-md:ps-3.5 @max-md:has-[+[data-reading]]:px-3 @max-md:has-[+[data-reading]]:ps-3">
         {{ wordmark() }}
         <details class="account-menu group/account not-open:details-content:hidden">
             <summary class="group inline-flex size-11 list-none items-center justify-center rounded-full [&::-webkit-details-marker]:hidden"
                      title="{{ me }}">
-                <span class="inline-grid size-9 flex-none place-items-center rounded-full bg-[#ebebee] text-xs/[1.5]
-                             font-[650] tracking-[-0.025em] text-[#52525b] group-hover:text-black
-                             motion-safe:transition-colors motion-safe:duration-[140ms]">{{ username[:1]|upper }}</span>
-                <span class="visually-hidden">Account for {{ username }}</span>
+                <span class="inline-grid size-9 flex-none place-items-center rounded-full bg-field text-xs/normal
+                             font-semibold tracking-tight text-ink/75 group-hover:bg-edge group-hover:text-ink
+                             motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ username[:1]|upper }}</span>
+                <span class="sr-only">Account for {{ username }}</span>
             </summary>
             <div class="account-popover motion-safe:group-open/account:animate-popover-in">
-                <p class="text-[0.9375rem] font-semibold">{{ username }}</p>
-                <p class="address">{{ me }}</p>
-                <form class="mt-3.5 border-t-[0.0625rem] border-rule" method="post" action="{{ root }}api/auth/logout" data-login="{{ root }}login">
-                    <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-sm/[1.5]
-                                                font-[550] text-muted hover:text-black motion-safe:transition-colors
-                                                motion-safe:duration-[140ms]">{{ icon("log-out") }}Log out</button>
+                <div class="px-3 pb-2">
+                    <p class="text-sm font-semibold">{{ username }}</p>
+                    <p class="address">{{ me }}</p>
+                </div>
+                <form class="border-t border-rule pt-1.5" method="post" action="{{ root }}api/auth/logout" data-login="{{ root }}login">
+                    <button type="submit" class="flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 text-sm/normal
+                                                font-medium text-muted hover:bg-field hover:text-ink focus-visible:-outline-offset-2
+                                                motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon("log-out") }}Log out</button>
                 </form>
             </div>
         </details>
     </header>
 
     <main class="workspace group/workspace
-                 [@container(max-width:48rem)]:mt-4 [@container(max-width:48rem)]:mb-0 [@container(max-width:48rem)]:block
-                 [@container(max-width:48rem)]:w-[min(calc(100%-2rem),34rem)] [@container(max-width:22rem)]:not-data-reading:w-[calc(100%-1.25rem)]
-                 [@container(max-width:48rem)]:data-reading:w-full"></main>
+                 @max-3xl:mt-2 @max-3xl:mb-0 @max-3xl:block @max-3xl:max-w-xl @max-3xl:px-3 @max-md:not-data-reading:px-2
+                 @max-3xl:data-reading:max-w-none @max-3xl:data-reading:px-0"></main>
     {% include "mailbox.html" %}
 
     <dialog id="message-actions" aria-label="Message actions"
-            class="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[min(11rem,calc(100vw-1.5rem))] max-w-none overflow-y-auto
-                   rounded-3xl border-[0.0625rem] border-edge bg-white p-0 text-ink shadow-floating
-                   backdrop:bg-[rgb(24_24_27/30%)] @max-[14rem]:max-h-[calc(100dvh-0.5rem)]">
-        <div class="p-1.25">
+            class="fixed inset-0 m-auto w-full max-w-44 overflow-y-auto
+                   rounded-3xl border border-edge bg-white p-2 text-ink shadow-floating
+                   backdrop:bg-ink/30">
+        <div class="flex flex-col gap-0.5">
             <button type="button" data-reply aria-haspopup="dialog"
-                    class="flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 text-start text-sm/[1.5] font-[550]
-                           hover:bg-field focus-visible:outline-offset-[-0.125rem] motion-safe:transition-colors motion-safe:duration-[140ms]">
+                    class="flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 text-start text-sm/normal font-medium
+                           hover:bg-field focus-visible:-outline-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
                 {{ icon("reply") }}Reply
             </button>
             <button type="button" aria-label="Delete message" data-delete
-                    class="destructive flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 text-start text-sm/[1.5]
-                           font-[550] focus-visible:outline-offset-[-0.125rem]
-                           motion-safe:transition-colors motion-safe:duration-[140ms]">{{ icon("trash-2") }}Delete</button>
+                    class="destructive flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 text-start text-sm/normal
+                           font-medium focus-visible:-outline-offset-2
+                           motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon("trash-2") }}Delete</button>
         </div>
     </dialog>
 
     <dialog id="compose" aria-labelledby="compose-title"
-            class="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[min(32rem,calc(100%-1.5rem))] max-w-none overflow-y-auto
-                   rounded-3xl border-[0.0625rem] border-edge bg-white text-ink shadow-[0_1rem_4rem_rgb(24_24_27/15%)]
-                   backdrop:bg-[rgb(24_24_27/30%)] @max-[14rem]:max-h-[calc(100dvh-0.5rem)] @max-[14rem]:w-[calc(100%-0.5rem)]">
-        <form id="compose-form" class="flex min-h-[min(28rem,calc(100dvh-2rem))] flex-col px-6 py-3.5
-                                       @max-[22rem]:px-3 @max-[14rem]:px-2 @max-[14rem]:py-1.5"
+            class="fixed inset-0 m-auto w-full max-w-lg overflow-y-auto
+                   rounded-3xl border border-edge bg-white text-ink shadow-floating
+                   backdrop:bg-ink/30">
+        <form id="compose-form" class="flex min-h-96 flex-col px-6 py-4 @max-xs:px-3 @max-3xs:min-h-64 @max-3xs:px-2 @max-3xs:py-2"
               action="./api/mail" method="post" data-mailbox="{{ username }}">
-            <div class="mb-2.5 flex items-center justify-between gap-2 @max-[14rem]:mb-1 @max-[14rem]:gap-1">
-                <h2 id="compose-title" class="min-w-0 text-xl/[1.2] font-[690] tracking-[-0.04em] wrap-anywhere @max-[14rem]:text-[1.125rem]">New message</h2>
+            <div class="mb-2.5 flex items-center justify-between gap-2 @max-3xs:mb-1 @max-3xs:gap-1">
+                <h2 id="compose-title" class="min-w-0 text-xl/tight font-bold tracking-tight wrap-anywhere @max-3xs:text-lg">New message</h2>
                 <button type="button" data-close aria-label="Close compose" title="Close"
-                        class="-me-2 inline-flex size-11 flex-none items-center justify-center rounded-full text-muted
-                               hover:text-black motion-safe:transition-colors motion-safe:duration-[140ms] @max-[14rem]:me-0">{{ icon("x") }}</button>
+                        class="group/close -me-2 inline-grid size-11 flex-none place-items-center rounded-full text-muted
+                               hover:text-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:me-0">
+                    <span class="grid size-9 place-items-center rounded-full group-hover/close:bg-field
+                                 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon("x") }}</span>
+                </button>
             </div>
             {% for name, label in (("to", "To"), ("subject", "Subject")) %}
-                <div class="flex items-baseline gap-3 border-b-[0.0625rem] border-rule
-                            focus-within:-mb-[0.0625rem] focus-within:border-b-[0.125rem] focus-within:border-ink
-                            @max-[22rem]:block @max-[22rem]:pt-1.5">
-                    <label class="w-13 flex-none text-sm/[1.5] text-muted" for="{{ name }}">{{ label }}</label>
+                <div class="flex items-baseline gap-3 border-b border-rule
+                            focus-within:-mb-px focus-within:border-b-2 focus-within:border-ink
+                            motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out
+                            @max-xs:block @max-xs:pt-1.5">
+                    <label class="w-13 flex-none text-sm/normal text-muted" for="{{ name }}">{{ label }}</label>
                     <input id="{{ name }}" name="{{ name }}" type="text" autocomplete="off"
                            class="w-full min-w-0 appearance-none rounded-none border-0 bg-transparent py-3 shadow-none focus-visible:outline-none
-                                  placeholder:text-muted placeholder:opacity-100 @max-[22rem]:block @max-[22rem]:py-1.5"
+                                  placeholder:text-muted placeholder:opacity-100 @max-xs:block @max-xs:py-1.5"
                            {% if name == "to" %}placeholder="Recipient" autocapitalize="none" spellcheck="false" required autofocus{% endif %}>
                 </div>
             {% endfor %}
             <textarea name="body" aria-label="Message body" placeholder="Write your message…"
-                      class="mt-2.5 min-h-24 flex-1 resize-none appearance-none rounded-none border-0 border-b-[0.0625rem]
-                             border-rule bg-transparent pt-2 pb-3.5 leading-[1.65] shadow-none focus-visible:outline-none
-                             placeholder:text-muted placeholder:opacity-100 focus:-mb-[0.0625rem] focus:border-b-[0.125rem]
-                             focus:border-ink @max-[14rem]:min-h-16"></textarea>
-            <p id="compose-error" class="my-2 text-sm/[1.5] wrap-anywhere text-danger" role="alert" hidden></p>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 @max-[14rem]:gap-1 @max-[14rem]:pt-1.5">
+                      class="mt-2.5 min-h-24 flex-1 resize-none appearance-none rounded-none border-0 border-b
+                             border-rule bg-transparent pt-2 pb-3.5 leading-relaxed shadow-none focus-visible:outline-none
+                             placeholder:text-muted placeholder:opacity-100 focus:-mb-px focus:border-b-2
+                             focus:border-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out
+                             @max-3xs:min-h-16"></textarea>
+            <p id="compose-error" class="my-2 text-sm/normal wrap-anywhere text-danger" role="alert" hidden></p>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 @max-3xs:gap-1 @max-3xs:pt-1.5">
                 <button type="button" data-discard
-                        class="destructive -ms-3 inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm/[1.5] font-[550]
-                               motion-safe:transition-colors
-                               motion-safe:duration-[140ms] @max-[14rem]:ms-0 @max-[14rem]:px-1.5">Discard</button>
+                        class="destructive -ms-3 inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm/normal font-medium
+                               motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:ms-0 @max-3xs:px-1.5">Discard</button>
                 <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4
-                                            text-sm/[1.5] font-[550] text-white hover:bg-[#36363b] motion-safe:transition-colors
-                                            motion-safe:duration-[140ms] @max-[14rem]:px-1.5 @max-[14rem]:[&_.icon]:hidden">{{ icon("send") }}Send</button>
+                                            text-sm/normal font-medium text-white hover:bg-ink/85 motion-safe:transition-colors
+                                            motion-safe:duration-150 motion-safe:ease-out @max-3xs:px-1.5 @max-3xs:[&_.icon]:hidden">{{ icon("send") }}Send</button>
             </div>
         </form>
     </dialog>
 
-    <div id="notice" class="fixed bottom-5 left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-3xl
-                            bg-ink px-4 py-2.5 text-center text-sm/[1.5] wrap-anywhere text-white" role="status" hidden>
-        <span></span><button class="ms-2 underline focus-visible:outline-white" type="button" hidden>Retry</button>
+    <div id="notice" class="fixed inset-x-4 bottom-5 mx-auto w-fit max-w-md rounded-full
+                            bg-ink px-4 py-2.5 text-center text-sm/normal wrap-anywhere text-white" role="status" hidden>
+        <span></span><a href="#retry" class="-me-1 -my-0.5 ms-1 rounded-lg px-1.5 py-0.5 underline hover:bg-white/15 focus-visible:outline-white motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out" hidden>Retry</a>
     </div>
 {% endblock %}

@@ -19,20 +19,18 @@
 @layer base {
     button, summary { @apply cursor-pointer; }
     button:disabled { @apply cursor-wait opacity-55; }
-    :focus-visible { @apply outline-solid outline-[0.125rem] outline-ink outline-offset-[0.1875rem]; }
-}
-
-@utility visually-hidden {
-    @apply absolute -m-[0.0625rem] size-[0.0625rem] overflow-hidden whitespace-nowrap [clip-path:inset(50%)];
+    :focus-visible { @apply outline-solid outline-2 outline-ink outline-offset-2; }
+    a:focus-visible { @apply outline-offset-0; }
+    :root[data-pointer] :is(input, textarea):focus-visible { @apply outline-none; }
 }
 
 @utility destructive {
-    @apply text-danger enabled:hover:bg-danger-surface focus-visible:outline-danger;
+    @apply text-danger hover:bg-danger-surface disabled:hover:bg-transparent focus-visible:outline-danger;
 }
 
 @utility wordmark {
-    @apply inline-flex min-h-11 min-w-11 flex-none items-center rounded-3xl text-[1.1875rem];
-    @apply leading-[normal] font-extrabold tracking-[-0.04em];
+    @apply -mx-1.5 inline-flex flex-none items-center rounded-lg px-1.5 py-1 text-xl;
+    @apply leading-none font-extrabold tracking-tight;
 }
 
 @utility icon { @apply inline-block flex-none stroke-[1.5]; }
@@ -40,36 +38,68 @@
 @utility account-menu { @apply relative ms-auto; }
 
 @utility account-popover {
-    @apply absolute end-0 top-[calc(100%+0.625rem)] w-[min(15rem,calc(100vw-2.5rem))] origin-top-right;
-    @apply rounded-3xl border-[0.0625rem] border-edge bg-white px-4 pt-4 pb-1.5 wrap-anywhere;
+    @apply absolute end-0 top-[calc(100%+0.5rem)] z-30 w-60 max-w-[calc(100vw-2.5rem)] origin-top-right;
+    @apply rounded-3xl border border-edge bg-white p-2 pt-4 wrap-anywhere;
     @apply shadow-floating;
 }
 
 @utility workspace {
-    @apply mx-auto mt-6 mb-8 grid min-h-0 w-[min(calc(100%-4rem),60rem)] flex-1;
+    @apply mx-auto mt-3 mb-8 grid min-h-0 w-full max-w-5xl flex-1 px-8;
     @apply grid-cols-[minmax(0,0.89fr)_minmax(0,1.55fr)];
 }
 
-@utility rows { @apply mt-[0.9375rem] min-h-0 list-none overflow-y-auto p-0; }
+@utility rows { @apply mt-3 min-h-0 list-none overflow-y-auto p-0; }
 
 @utility folder {
-    @apply inline-flex min-h-11 items-center gap-[0.4375rem] rounded-3xl text-xl/normal font-[580];
-    @apply tracking-[-0.04em];
+    @apply -mx-1.5 inline-flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 text-base/normal font-medium;
+    @apply tracking-tight;
 }
 
-@utility message-row { @apply relative grid w-full grid-cols-1 gap-[0.1875rem] rounded-3xl p-3.5 text-start; }
+@utility message-row {
+    @apply relative grid w-full grid-cols-1 gap-0.5 rounded-2xl px-3.5 py-3 text-start;
+}
 
 @utility subject {
-    @apply col-span-full row-start-1 mb-[1.375rem] text-[clamp(1.5rem,2.5vw,1.875rem)] leading-[1.16];
-    @apply font-[680] tracking-[-0.045em];
+    @apply mb-4 text-[clamp(1.5rem,2.5vw,1.875rem)] leading-[1.16] font-bold tracking-tight;
 }
 
 @utility back-link {
-    @apply col-start-1 row-start-1 hidden min-h-11 items-center justify-center gap-2 justify-self-start;
-    @apply rounded-full px-2.5 text-sm/normal font-[550];
+    @apply -ms-1.5 hidden items-center justify-center gap-2 rounded-lg px-1.5 py-0.5 text-sm/normal font-medium;
 }
 
-@utility address { @apply text-[0.8125rem] text-muted; }
+@utility address { @apply text-xs/normal text-muted; }
+
+dialog {
+    width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+}
+
+[data-actions] {
+    anchor-name: --mail-actions;
+}
+
+@media (forced-colors: active) {
+    .brand-dot {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    [data-compose] > span,
+    .account-menu summary > span {
+        border: 0.0625rem solid ButtonText;
+    }
+}
+
+@container (max-width: 48rem) {
+    [aria-label="Message"] {
+        padding-inline: 0;
+    }
+
+    [aria-label="Message"] article {
+        padding-inline-start: max(0.75rem, env(safe-area-inset-left));
+        padding-inline-end: max(0.75rem, env(safe-area-inset-right));
+    }
+}
 
 @layer utilities {
     @supports (position-area: bottom span-left) {

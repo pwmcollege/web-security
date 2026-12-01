@@ -1,5 +1,15 @@
 window.lucide?.createIcons();
 
+document.addEventListener("pointerdown", () => {
+    document.documentElement.dataset.pointer = "";
+}, true);
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab" || !event.target?.matches("input, textarea")) {
+        delete document.documentElement.dataset.pointer;
+    }
+}, true);
+
 const loginForm = document.querySelector('form[action$="/api/auth/login"]');
 if (loginForm) {
     loginForm.addEventListener("submit", () => {
@@ -61,17 +71,24 @@ if (compose) {
     const workspace = document.querySelector(".workspace");
     const api = form.getAttribute("action");
     const owner = form.dataset.mailbox;
-    const retry = notice.querySelector("button");
+    const retry = notice.querySelector("a");
     let noticeTimer;
+    let retryHandler;
     let source = document;
     let renderedTemplate;
     let refreshRequest;
+
+    retry.addEventListener("click", (event) => {
+        if (!retryHandler) return;
+        event.preventDefault();
+        retryHandler();
+    });
 
     function showNotice(text, retryAction) {
         clearTimeout(noticeTimer);
         notice.querySelector("span").textContent = text;
         retry.hidden = !retryAction;
-        retry.onclick = retryAction || null;
+        retryHandler = retryAction || null;
         notice.hidden = false;
         if (!retryAction) noticeTimer = setTimeout(() => { notice.hidden = true; }, 4500);
     }
@@ -180,13 +197,19 @@ if (compose) {
         if (!back) refreshMailbox();
     });
     workspace.addEventListener("click", (event) => {
+        const row = event.target.closest("a.message-row");
+        if (row) {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            event.preventDefault();
+            showMailbox(workspace.dataset.folder, row.dataset.message, "push", "message");
+            return;
+        }
+
         const button = event.target.closest("button");
         if (!button) return;
         if (button.hasAttribute("data-compose")) {
             button.focus({ preventScroll: true });
             openDraft("new");
-        } else if (button.classList.contains("message-row")) {
-            showMailbox(workspace.dataset.folder, button.dataset.message, "push", "message");
         } else if (button.hasAttribute("data-actions")) {
             button.focus({ preventScroll: true });
             actions.showModal();
