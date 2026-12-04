@@ -83,7 +83,7 @@ words = list(entries)
 
 @app.get("/")
 def index():
-    return render_template("dictionary.html")
+    return render_template("app/index.html")
 
 
 @app.get("/health")

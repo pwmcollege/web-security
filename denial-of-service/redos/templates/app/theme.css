@@ -1,0 +1,23 @@
+@theme {
+    --font-sans: "Geist Variable", Geist, system-ui, sans-serif;
+    --color-ink: #18181b;
+    --color-muted: #606069;
+    --color-field: #f0f0f2;
+    --color-edge: #e4e4e7;
+    --color-rule: #ededf0;
+    --color-danger: #9f1239;
+    --color-danger-surface: #fff1f2;
+}
+
+@layer base {
+    button, summary { @apply cursor-pointer; }
+    :focus-visible { @apply outline-solid outline-2 outline-ink outline-offset-2; }
+    :root[data-pointer] :is(input, textarea):focus-visible { @apply outline-none; }
+}
+
+@media (forced-colors: active) {
+    .brand-dot {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+}
