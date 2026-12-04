@@ -1,106 +1,287 @@
-# DESIGN.md
+# Frontend design
 
-Repository-wide frontend rules for web tools and apps (except where specific challenge mechanics require otherwise per [DEVELOPMENT.md](DEVELOPMENT.md)). Keep all rules, tokens, and class names app-agnostic.
+Use these conventions across web tools. Preserve challenge mechanics as required
+by [DEVELOPMENT.md](DEVELOPMENT.md).
 
-## Hard Rules (Stop & Request Approval First)
+## Hard rules
 
-1. **Tailwind CSS v4 Only:** Use stock Tailwind utilities directly in templates (`rem`/`em` scale required so UI scales across screens and `16px`/`32px` browser zoom).
-2. **Explicit Approval Required For:**
-   - New custom CSS rules, `@utility`/`@layer` blocks, or inline arbitrary `[...]` values in HTML (CSS-only primitives Tailwind cannot express—`anchor-name`, `forced-colors`, `safe-area-inset-*`, `<dialog>` bounds—belong in theme CSS, not HTML class brackets).
-   - New `@theme` colors/tokens, raw palette classes (`zinc-*`, `red-*`), or hardcoded hex values.
-   - Any inline `<svg>` or icon library other than Lucide.
-3. **App-Agnostic Naming:** Never name CSS classes, custom properties, container names, or rules after specific apps. Use generic role names (`site-header`, `brand-dot`, `workspace`, `action-menu`, `list-row`).
-4. **Internal CDN in Committed Code:** Local prototypes may use public CDNs, **but committed code must load assets exclusively from the internal CDN** (`https://cdn.internal/` on internal hosts, falling back to the relative `./assets/` proxy for `fonts/geist.css`, `tailwind/tailwind.min.js`, `lucide/lucide.min.js`, `motion/motion.min.js`).
+Use Tailwind CSS v4 stock utilities and existing theme utilities. **Get approval
+before adding** any of the following:
 
-## Tokens & Typography
+- Custom CSS rules, `@utility` or `@layer` blocks, or arbitrary utility values
+  in HTML (`w-[37rem]`). A state variant (`aria-[current=page]:font-semibold`)
+  selects *when* a utility applies; it is not an arbitrary value. Put approved
+  CSS-only primitives such as anchor positioning, forced colors, safe-area
+  insets, and dialog bounds in theme CSS, not HTML brackets.
+- New theme tokens, raw palette colors, or hardcoded hex values.
+- Inline SVG or an icon library other than Lucide.
 
-- **Canvas & Font:** White canvas (`bg-white`), Geist sans-serif, generous whitespace, functional copy; no decorative footers, slogans, or filler badges.
-- **Approved `@theme` Palette:** `ink`, `muted`, `field`, `edge`, `rule`, `danger`, `danger-surface`. Derive tints/shades via opacity (`text-ink/75`, `hover:bg-ink/85`, `hover:bg-field/55`, `bg-muted/50`). Compile theme CSS via `<style type="text/tailwindcss">` following the reference `@theme` + `@layer base` setup in [theme.css](authentication-access-control/session-in-url/static/style/theme.css)—do not leave legacy `:root` CSS in `<link href="./static/style.css">` alongside Tailwind v4.
-- **Theme Structure & Paths:** Keep tokens, base rules, and reusable component rules in an included CSS partial; put layout-specific Tailwind utilities in the template. Use `templates/theme.css` for a standalone UI. When independent UIs share a template root, scope each theme under `templates/<surface>/theme.css` using a stable role name, not a product name. Keep class and token names app-agnostic. Do not rename an existing shared theme just to restyle a different surface.
-- **Reject on Sight:** Pill/background/shadowed `<header>` chrome, `shadow-floating` on grounded inputs/bars (reserve shadows for floating overlays/menus), raw hexes/palette colors, arbitrary HTML `[...]` brackets, `min-h-11 rounded-full` on inline anchors, and `enabled:` on `<a>`.
-- **Static Class Names Only:** Always write complete static Tailwind utility names in templates and JS (`shadcn/require-static-classes`)—never concatenate dynamic class strings (e.g., `` `bg-${kind}-50` ``).
-- **Destructive Actions:** Use `.destructive` (`text-danger hover:bg-danger-surface disabled:hover:bg-transparent focus-visible:outline-danger`) so destructive buttons and anchors share identical styling while disabled buttons stay inactive.
-- **Breakpoints & Units:** Use `rem`/`em` and stock container variants (`@max-3xl`, `@max-md`, `@max-xs`, `@max-3xs`).
+Write complete, static class names in templates and JS. Choose between whole
+classes; never build a class from fragments. Name utilities, properties, and
+containers by role, not product.
 
-## Concentric Rounding Scale
+Committed CDN assets must load from `https://cdn.internal/` on internal hosts
+and the relative `./assets/` proxy elsewhere. This includes `fonts/geist.css`,
+`tailwind/tailwind.min.js`, `lucide/lucide.min.js`, and `motion/motion.min.js`.
+Public CDNs are for local prototypes only.
 
-Match inner radii to container padding ($r_{\text{inner}} \approx r_{\text{outer}} - \text{padding}$) using stock Tailwind radii. Use `rounded-full` only for circular icon triggers/avatars, badges/pills, single-line toasts, filled pill buttons (`min-h-11`), and pill textfields:
+## Theme and shape
 
-| Surface | Outer Radius | Padding | Inner Radius |
-| :--- | :--- | :--- | :--- |
-| Floating dialogs, popovers, drop panels | `rounded-3xl` (`1.5rem`) | `p-2` (`0.5rem`) | `rounded-2xl` (`1rem`) |
-| Inset cards, bordered containers, list items | `rounded-2xl` (`1rem`) | `p-1.5` (`0.375rem`) | `rounded-xl` (`0.75rem`) or `rounded-lg` (`0.5rem`) |
-| Standalone boxed form inputs & nested previews | `rounded-2xl` (`1rem`) | — | — |
-| Compact inline fields | `rounded-lg` (`0.5rem`) | `px-1.5` | — |
-| Pill textfields | `rounded-full` | — | — |
-| Clickable text anchors (`<a>`) & inline nav text links | `rounded-lg` (`0.5rem`) | `px-1.5 py-0.5 -mx-1.5` | — |
-| Filled CTA/action buttons, pills, badges, avatars, icon circles, toasts | `rounded-full` | — | `rounded-full` |
+- White canvas, Geist sans-serif, whitespace, and functional copy. No slogans,
+  filler badges, or decorative footers. Reserve shadows for floating surfaces.
+
+- Palette: `ink`, `muted`, `field`, `edge`, `rule`, `danger`, `danger-surface`.
+  Derive shades with opacity, e.g., `text-ink/75` or `hover:bg-field/55`.
+
+- Include the theme partial in `<style type="text/tailwindcss">`: tokens in
+  `@theme`, element defaults in `@layer base`, reusable components in the
+  partial, layout utilities in markup. Do not load a parallel `:root` palette.
+  Use `templates/theme.css` for standalone UIs or `templates/<surface>/theme.css`
+  for independent surfaces in one template root. Do not rename a shared theme
+  to restyle an unrelated surface.
+
+- Use `rem`/`em` and stock container variants. Put `@container` on the ancestor
+  whose width governs the layout; apply `@max-3xl`, `@max-md`, `@max-xs`, or
+  `@max-3xs` to its descendants, not to the container to query itself.
+
+Match inner radius to outer radius minus padding, using stock steps:
+
+- Floating panel: `rounded-3xl p-2` outside, `rounded-2xl` inside.
+- Inset card or bordered preview: `rounded-2xl border border-edge p-1.5`
+  outside, `rounded-xl` or `rounded-lg` inside. Standalone inputs: `rounded-2xl`.
+- Compact fields and inline text links: `rounded-lg`. Reserve `rounded-full`
+  for pill fields/buttons, badges, avatars, icon circles, and single-line toasts.
 
 ## Layouts
 
-### Page Shells & Grids
-- **Centered Auth / Narrow Form:** `<main class="flex flex-1 overflow-y-auto px-5 py-8">` centering a `max-w-80` column (`wordmark` with `mb-6`, `h1`, stacked form, trailing nav link). Use for login, registration, and single-step gates.
-- **Single-Column Tool:** `mx-auto w-full max-w-2xl px-6` (`@max-md:px-4`); cap reading prose at `max-w-prose`. Use for uploaders, file browsers, editors, dashboards, or feed/settings pages without split detail panes.
-- **Two-Pane Split Workspace:** `mx-auto mt-3 mb-8 grid min-h-0 w-full max-w-5xl flex-1 px-8 grid-cols-[minmax(0,0.89fr)_minmax(0,1.55fr)]`, right pane divided by `border-s border-rule`. Below `@max-3xl`, collapse to single-pane via `data-reading` and a `← Section` back link, keeping empty-state parity (centered `size-7` icon + empty text inside the expanded list pane at `@max-3xl`, hidden at `@3xl:` where the split detail pane centers its own `h-full min-h-72` empty state). Detail updates on selection must be instant (no entrance/pull-up animation). Use for master-detail views (lists/viewers, editors, logs).
+**Give the main task visual priority.** In a reading view, the entry leads; in a
+creation tool, give the canvas or preview the most space. When entering data is
+the task, the form leads. Search, pagination, and settings stay recognizable
+and reachable without competing for attention. This concerns size, placement,
+and contrast, not keyboard focus.
 
-### Shared Header (No-Bar Minimal Chrome)
-- Render directly on `bg-white` (`mt-4 flex min-h-11 items-center justify-between gap-3`)—never wrap in a pill, background fill, border, or shadow.
-- Match horizontal container width and left padding to the layout below (`max-w-5xl px-8` + list-item `ps-*` offset for two-pane workspaces so wordmark, section tabs, and row text share one left axis; `max-w-2xl px-6` for single-column tools). In collapsed `@max-3xl` views, keep reading panes at matching `@max-3xl:max-w-xl` with aligned header padding (`ps-*` matching the active list or reading edge when `[data-reading]` is active) and use compact root padding on narrow screens (`px-3` at `@max-3xl`, `px-2` + `px-1.5` at `@max-md` `<28rem`).
-- **Left slot:** `wordmark` (`-mx-1.5 px-1.5 py-1 rounded-lg text-xl leading-none font-extrabold tracking-tight`) with a `size-1 rounded-full bg-muted/50` dot (`CanvasText` in `forced-colors`).
-- **Right slot:** At most one primary utility (e.g., `Expandable Header Search`, primary action pill) or `Account Menu` trigger (`min-h-11`, `size-11` for circles/icons).
+- **Narrow form:** Center a `max-w-80` column in a scrollable flex main with
+  `px-5 py-8`: wordmark (`mb-6`), heading, stacked fields, then navigation.
 
----
+- **Single column:** `mx-auto w-full max-w-2xl px-6`, `@max-md:px-4`;
+  cap reading text at `max-w-prose`.
+
+- **Split workspace:** Give the detail pane more space than the list and a
+  `border-s border-rule` divider. Reuse the surface’s grid utility; keep custom
+  column proportions in the theme. At `@max-3xl`, `data-reading` switches
+  between list and detail. Opening a row focuses the detail heading; Back
+  returns focus to that row or, if removed, a list navigation control. Selection
+  is instant. Center a `size-7` icon and empty text in the visible mobile list
+  or desktop detail pane.
+
+- **Header:** On white, without a bar, pill, border, or shadow. Use `mt-4`,
+  `min-h-11`, and `flex items-center justify-between gap-3`. Align wordmark,
+  heading/tabs, and row text, not just their containers. Match the single-column
+  width/padding or use `max-w-5xl px-8` plus the list text inset for a split.
+  In collapsed views use `max-w-xl`; align to the active list or reading edge.
+  Compact padding: `px-3` at `@max-3xl`, `px-2` plus `px-1.5` inner at
+  `@max-md` (below `28rem`).
+
+- **Header slots:** Left: wordmark with `-mx-1.5 px-1.5 py-1 rounded-lg`,
+  `text-xl leading-none font-extrabold tracking-tight`, and a `size-1`
+  `rounded-full bg-muted/50` dot (`CanvasText` in forced colors). Right: at
+  most one main action, search, or account trigger; `size-11` for icons.
 
 ## Components
 
-### Buttons & Interactive Triggers
-- **Primary CTA Pill:** `min-h-11 rounded-full bg-ink px-4 text-sm font-medium text-white hover:bg-ink/85`. Pair with `outline-offset-2` focus ring; one primary submit/action per form or modal footer.
-- **Secondary / Destructive Pill:** `min-h-11 rounded-full px-4 text-sm font-medium` (tonal `bg-field hover:bg-edge` for secondary actions, or `.destructive` ghost in modal footers).
-- **Circular Icon Triggers (`size-11 rounded-full` hit target + centered `size-9 rounded-full` disc):**
-  - **Tonal (`bg-field` -> `hover:bg-edge`):** Top-level/persistent anchors (primary create action, account avatar).
-  - **Ghost (`transparent` -> `hover:bg-field`, `aria-expanded:bg-field`):** Contextual/chrome actions (overflow menu, modal `Close`)—quiet at rest, circular hover fill on interaction.
-- **Menu / Popover Item:** `flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 text-sm/normal font-medium hover:bg-field` (`.destructive` for destructive actions) inside `rounded-3xl p-2` popovers/action dialogs.
+### Actions and navigation
 
-### Anchors & Navigation
-- **Inline Text Anchor (`<a>`):** `rounded-lg px-1.5 py-0.5 -mx-1.5` with `text-muted hover:text-ink` and `outline-offset-0`—**never `min-h-11 rounded-full`**—so the focus box hugs text cleanly.
-- **Pagination:** Previous and Next are navigation links styled as inline text anchors, without hover fill. An unavailable direction has no `href` and is marked `aria-disabled`; if it had focus when the page changed, move focus to the page field or the results heading.
-- **Section / Nav Tabs:** Horizontal nav (`gap-x-5`) of tab links (`rounded-lg px-1.5 py-0.5 -mx-1.5 text-base font-medium`, `aria-[current=page]:font-semibold text-ink`), pairing the active tab with a count pill (`rounded-full bg-field px-1.5 text-xs/5 tabular-nums`).
-- **Back Link & Breadcrumbs:** Use `.back-link` (`rounded-lg px-1.5 py-0.5 -ms-1.5 text-sm font-medium` + `chevron-left`) above detail titles in collapsed `@max-3xl` view; use single-line horizontally scrollable breadcrumbs with active location last for deep hierarchies.
+- **Primary pill:** `min-h-11 rounded-full px-4 text-sm font-medium`, `bg-ink`
+  with white text and `hover:bg-ink/85`. One primary action per form or modal
+  footer. Secondary: `bg-field hover:bg-edge`. Use `.destructive` for destructive
+  buttons/links: `text-danger hover:bg-danger-surface`,
+  `disabled:hover:bg-transparent`, and `focus-visible:outline-danger`.
 
-### Form Fields & Drop Targets
-- **Boxed Fields (Default):** `rounded-2xl border border-edge px-3.5 py-2.5` with `focus:border-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out`. Use with standalone `<label>` stacked above (`mt-4 mb-1.5 text-sm text-ink/75`) in auth/settings/single-input forms.
-- **Compact Inline Fields:** Use `min-h-7 rounded-lg border border-edge px-1.5` for short values alongside labels or controls, such as a page number. Size to the longest expected value rather than giving a standalone field’s height and width to a small value. Keep keyboard focus and a readable touch text size.
-- **Pill Textfields:** Use `rounded-full border border-edge bg-white` around a one-line input with embedded actions or an input that expands from a pill trigger. The field is one surface; embedded controls use `text-muted hover:text-ink` with **no hover background**. Keep a visible keyboard focus ring and native semantics (`<button>` for submit/dismiss, `<a>` for navigation).
-- **Composer Hairline Rows:** `border-b border-rule` wrapper with `focus-within:-mb-px focus-within:border-b-2 focus-within:border-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out` and borderless `focus-visible:outline-none` `<input>` / `<textarea>`. Use strictly inside `rounded-3xl` compose/editor modals for key-value rows (e.g., recipient/title/body fields) to avoid boxed-inside-boxed clutter.
-- **Expandable Header Search:** When a header needs search, collapse to a `bg-field hover:bg-edge rounded-full` trigger with Lucide magnifier + `Search` (or `size-11` icon-only `aria-label="Open search"` at narrow widths). Expand into a pill textfield with an `ink` focus border. Animate the width in both directions on desktop and mobile unless reduced motion is active; clipped controls must not cause overflow during the transition. Submit on magnifier/`Enter`; collapse on `Escape`, close button, blur, or outside click without mutating the URL. Restore trigger focus on `Escape` or explicit close; on blur or outside click, don't steal it from the destination.
-- **Drop Targets:** `rounded-3xl` container with dashed border (`border-dashed border-edge`), centered instructions, and file-picker trigger for upload workflows.
+- **Circular triggers:** `size-11` target around a centered `size-9` disc.
+  Persistent actions use `bg-field hover:bg-edge`; contextual or Close actions
+  are clear at rest and use `bg-field` on hover or expansion.
 
-### Lists, Rows & Containers
-- **Selectable List Rows:** `<li class="border-rule not-first:border-t ...">` containing a `rounded-2xl px-3.5 py-3` row anchor (`<a>`, `@3xl:aria-[current=true]:bg-field hover:bg-field/55 focus-visible:-outline-offset-2`; never use `enabled:hover:` on `<a>`, which never matches `:enabled`). Hide both adjacent `border-rule` dividers on `:hover` everywhere, and gate `[aria-current]` divider hiding + active fill to `@3xl:` (instead of overriding with `@max-3xl:aria-[current]:bg-transparent`, which beats `hover:` specificity and breaks hover on the active row in cursor-capable mobile views); transition colors cleanly (`motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out`).
-- **Inset Containers / Previews:** `rounded-2xl border border-edge p-1.5` framing `rounded-xl` or `rounded-lg` nested previews/code/cards.
+- **Menu items:** `flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3`
+  with `text-sm/normal font-medium hover:bg-field`; use `.destructive` when
+  applicable. Put them in a `rounded-3xl p-2` panel.
 
-### Overlays, Menus & Modals
-- **Modal `<dialog>`:** `rounded-3xl border border-edge bg-white shadow-floating backdrop:bg-ink/30` (with inner `rounded-2xl` row buttons or hairline composer inputs); always include a `Close` (`size-11`) icon trigger and support `Escape` + backdrop dismissal. Keep viewport bounds unlayered as `dialog { width: calc(100vw - 1.5rem); max-height: calc(100dvh - 1.5rem); }`—never set `max-width` in `@layer base`, where utility `max-w-lg` overrides it and causes full-bleed edge-to-edge modals on mobile. Animate entry with `Motion.animate` unless reduced-motion is active.
-- **Anchored Popover / Action Menu:** `rounded-3xl border border-edge bg-white p-2 shadow-floating` containing `rounded-2xl` menu items (`min-h-11 px-3 gap-2.5 text-sm/normal font-medium focus-visible:-outline-offset-2`, pairing CSS anchor positioning `position-area: bottom span-left` where supported with centered `<dialog>` fallback). Close on outside click, focus loss, or `Escape`.
+- **Inline links:** `rounded-lg px-1.5 py-0.5 -mx-1.5`,
+  `text-muted hover:text-ink`; never pill-sized. Do not use `enabled:` on
+  anchors. Previous/Next are links with no hover fill; when unavailable, remove
+  `href` and set `aria-disabled`. If one had focus, move it to the page field or
+  results heading.
 
-### Feedback (Toasts, Skeletons & Inline Errors)
-- **Single-Line Toast:** Text-only (no icon) bottom-center `rounded-full bg-ink px-4 py-2.5 text-center text-sm text-white` (`role="status"`, auto-dismissing after `~4.5s` when transient; `fixed inset-x-4 bottom-5` or positioned cleanly above any bottom input bar; animate entry/exit via `.toast` `@starting-style` + `[data-closing]` fade/slide honoring `prefers-reduced-motion: reduce`), optionally paired with one `-me-1 -my-0.5 ms-1 rounded-lg px-1.5 py-0.5 underline hover:bg-white/15 focus-visible:outline-white motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out` inline anchor (`Retry` / `Undo`).
-- **Inline Error & Skeletons:** Render recoverable inline errors (`rounded-2xl bg-danger-surface px-3.5 py-2.5 text-sm/normal text-danger`, `role="alert"`—or compact `text-danger role="alert"` inside modals) near the failed action, distinct from neutral `text-muted role="status"` notices; keep loading skeletons visible across retries rather than flashing blank states.
+- **Section links:** `gap-x-5`, inline-link padding, `text-base font-medium`.
+  Mark the current page with `aria-current`, semibold ink text, and a count pill
+  (`rounded-full bg-field px-1.5 text-xs/5 tabular-nums`). In collapsed detail,
+  put `.back-link` with a left chevron above the title (`rounded-lg px-1.5
+  py-0.5 -ms-1.5 text-sm font-medium`). Deep breadcrumbs scroll on one line,
+  current location last.
 
----
+### Fields and search
 
-## Icons, Motion & Accessibility
+Give each field a visible task label or instruction and a matching accessible
+name. A placeholder can show an example, not replace the label. Keep `edge` and
+`rule` subtle for decoration. If the boundary identifies the field, it must
+reach **3:1 at rest** against its actual surroundings; `border-muted/75` works
+on white. An identifiable icon need not have a prominent border too.
 
-- **Icons:** Lucide outline icons via `data-lucide` + `lucide.createIcons()` only (`aria-hidden="true"` when decorative; `aria-label` on icon-only buttons).
-- **Motion:** When a component calls for a transition, treat it as part of the interaction, not optional decoration. Preserve it across breakpoints and refactors; fix clipping, overflow, and focus during the transition rather than removing it. Use `Motion.animate` for overlays where helpful, and keep list selection instant.
-- **Reduced Motion:** Strictly honor `prefers-reduced-motion: reduce` (`motion-safe:*`, `Motion`, scroll behavior)—apply state changes immediately and keep feedback visible.
-- **Focus & Contrast:** Reserve the outer focus ring (`outline-solid outline-2 outline-ink outline-offset-2` on buttons/controls; `outline-offset-0` on padded inline anchors; `-outline-offset-2` inside scrolling lists and popovers) for keyboard/accessibility selection (`:focus-visible`); suppress click-triggered `:focus-visible` rings on `<input>`/`<textarea>` via `[data-pointer]` so normal focus fades smoothly to a solid `ink` border (`focus:border-ink`). Verify `forced-colors: active` (`ButtonText` borders on all tonal circular triggers).
+- **Boxed:** `rounded-2xl border border-muted/75 px-3.5 py-2.5`; label above
+  with `mt-4 mb-1.5 text-sm text-ink/75`. Focus: `border-ink`. For color
+  transitions use `motion-safe:transition-colors motion-safe:duration-150
+  motion-safe:ease-out`.
 
-## QA Gate
+- **Compact:** `min-h-7 rounded-lg border border-muted/75 px-1.5`. Fit the
+  longest expected value; keep touch text readable and keyboard focus visible.
 
-Verify every check below on a live desktop + mobile (`<=24rem`) preview before finishing:
+- **Pill:** `rounded-full border bg-white` for one-line fields with embedded
+  actions or an expanding trigger. Keep one continuous surface: embedded actions
+  use `text-muted hover:text-ink` without hover fill. Use a button to submit or
+  dismiss, a link to navigate.
 
-1. **Static Grep & `@shadcn/lint`:** Grep templates for raw `#` hexes and arbitrary `[...]` brackets (`grep -rnE "#[0-9a-fA-F]{3}|\[[^]]*\]" templates/`), then run `oxlint` + `@shadcn/lint` (`tailwindcss@4` in `node:22-alpine`, importing `theme.css`) to confirm `0 errors, 0 warnings` on `no-arbitrary-values`, `no-raw-colors`, `no-inline-styles`, `no-unknown-classes`, and `require-static-classes`.
-2. **Concentric Radii & Control States:** Match the rounding scale; reserve `rounded-full` for pills (including pill textfields), circles, and single-line toasts. Hover embedded search actions and pagination links: the icon or text may change color, but the surface must stay unchanged. Check that compact page fields fit their longest value and stay visibly smaller than standalone inputs.
-3. **Axis Alignment & Dividers:** Wordmark, headings/tabs, and row text share one left axis; first/middle/last row dividers hide on select and hover and return afterward.
-4. **Live Chromium UX QA (Focus, Zoom & Mobile):** Verify inside the target challenge container per [INFRASTRUCTURE.md](INFRASTRUCTURE.md) (using headless Chromium + Selenium) across `1280px`, `375px`, and `320px` + `32px` zoom: pointer vs. keyboard focus (`border-ink` vs. `:focus-visible` ring), rose focus rings on destructive actions, `forced-colors: active`, `0px` horizontal overflow, modal margins `w < vw`, active-row cursor hover, centered mobile empty state, and aligned popovers/empty lists.
+- **Composer:** Only inside `rounded-3xl` editor dialogs, use hairline
+  `border-b border-rule` rows rather than nested boxes. On `focus-within`, use
+  `-mb-px border-b-2 border-ink` with the color transition above. Borderless
+  fields may suppress their own outline if the wrapper shows keyboard focus.
+
+- **Header search:** Start with a tonal pill, magnifier, and “Search”; on narrow
+  screens use a `size-11` icon labeled “Open search”. Expand to a pill field
+  with an ink focus border. Animate width both ways at all sizes unless motion
+  is reduced; clip contents without page overflow. Submit on magnifier or Enter.
+  Collapse on Escape, Close, blur, or outside click without changing the URL.
+  Restore trigger focus on Escape/Close, not when focus moves elsewhere.
+
+- **Drop target:** `rounded-3xl border-dashed border-edge`, centered instructions,
+  and a file picker.
+
+### Lists and overlays
+
+- **Rows:** divide `<li>` elements with `border-rule not-first:border-t`. Give the
+  row anchor `rounded-2xl px-3.5 py-3 hover:bg-field/55` and an inset focus
+  outline. Hide both adjacent dividers on hover; gate selection fill and divider
+  hiding to `@3xl:` (`@3xl:aria-[current=true]:bg-field`). Do not override the
+  active fill with a narrower transparent rule: it can override hover too.
+  Use the shared color transition.
+
+- **Dialogs:** `rounded-3xl border border-edge bg-white shadow-floating` and
+  `backdrop:bg-ink/30`. Keep `width: calc(100vw - 1.5rem)` and
+  `max-height: calc(100dvh - 1.5rem)` on the unlayered `dialog` rule. A
+  `max-width` in `@layer base` loses to width utilities on narrow screens.
+  Animate entry with `Motion.animate` unless reduced motion is active.
+
+- Provide a `size-11` Close trigger plus Escape and backdrop dismissal. Focus
+  inside on open and return to the opener on close. Never lose a draft silently:
+  preserve it on reopen or confirm before discarding. Reserve Discard for the
+  explicit action.
+
+- **Popovers:** `rounded-3xl border border-edge bg-white p-2 shadow-floating`.
+  Use CSS anchor positioning (`position-area: bottom span-left`) where available,
+  with a centered dialog fallback. Close on outside click, focus loss, or Escape.
+
+### Feedback
+
+- **Toast:** Text only; `role="status"`, bottom center, `rounded-full bg-ink
+  px-4 py-2.5 text-center text-sm text-white`. Use `fixed inset-x-4 bottom-5`
+  or position above the input bar. For transient notices, dismiss after about
+  4.5s. Fade/slide with `@starting-style` and `[data-closing]`; respect reduced
+  motion. An optional Retry/Undo link uses `-me-1 -my-0.5 ms-1 rounded-lg
+  px-1.5 py-0.5 underline`, `hover:bg-white/15`, a white keyboard outline,
+  and the shared color transition.
+
+- **Generated output:** Keep the result inspectable. If meaning depends on
+  appearance, provide a plain-language equivalent. Announce the outcome in a
+  polite status region, not drawing characters or markup. Hide decorative
+  output from assistive technology only if the equivalent carries its meaning.
+
+- **Errors and loading:** Put recoverable errors by the failed action:
+  `role="alert"`, `rounded-2xl bg-danger-surface px-3.5 py-2.5 text-sm/normal
+  text-danger` (compact `text-danger` in dialogs). Use muted `role="status"`
+  for neutral notices. Keep skeletons visible across retries.
+
+## Accessibility and motion
+
+- Lucide outline icons: `data-lucide` and `lucide.createIcons()`. Hide decorative
+  icons from assistive technology and name icon-only buttons.
+
+- Use `:focus-visible` with a solid two-unit ink outline (`outline-solid
+  outline-2 outline-ink`). Offset by `2` for controls, `0` for padded links,
+  `-2` in scrolling lists and popovers. Embedded buttons need their own focus
+  indicator. `[data-pointer]` may suppress a pointer-induced input/textarea ring,
+  not the focused ink border or keyboard indicator. In forced colors give tonal
+  circular triggers a `ButtonText` border.
+
+- Measure contrast after opacity and compositing: **4.5:1** for ordinary text;
+  **3:1** for large text and essential non-text cues. Decorative rules are exempt.
+
+- Preserve specified transitions across breakpoints; fix clipping and focus
+  without removing the transition. Under `prefers-reduced-motion: reduce`, make
+  state changes immediate, including JS animation and scrolling. Keep feedback
+  visible and list selection instant.
+
+## QA gate
+
+### Template lint
+
+1. Inventory templates, included partials, and JS that supplies classes. Inspect
+   original `class`/`style` attributes, class construction, and all conditional
+   branches. Grep hits on `[` or `#` are candidates, not failures.
+
+2. In a disposable `node:22-alpine` lint directory use `oxlint`, `@shadcn/lint`,
+   `tailwindcss@4`, a `package.json`, and a `theme.css` starting with
+   `@import "tailwindcss";` followed by the actual surface theme and utilities.
+   HTML/Jinja is not JSX: project complete literal class lists from each source
+   and branch into `className` attributes in `surface.jsx`. Keep the source path
+   for each group. This cannot check skipped branches, inline styles, or classes
+   built at runtime; the original-source check is required.
+
+3. Set `.oxlintrc.json` `jsPlugins` to `["@shadcn/lint"]`. Enable these
+   `shadcn/` rules as errors: `no-arbitrary-values`, `no-raw-colors`,
+   `no-inline-styles`, `no-unknown-classes`, and `require-static-classes`.
+   Separate controls: `className="aria-[current=page]:font-semibold"` must pass;
+   `className="w-[37rem]"` must fail `no-arbitrary-values`. Exclude controls
+   when checking real samples:
+
+   ```sh
+   ./node_modules/.bin/oxlint -c .oxlintrc.json --deny-warnings surface.jsx
+   ```
+
+   Report covered/expected templates, contributing JS, fixture files linted,
+   and diagnostics. Require **0 errors, 0 warnings**. Missing coverage, zero
+   linted files, or no classes extracted from a styled surface is not a pass.
+
+### Browser checks
+
+Use live Chromium in the [target image](INFRASTRUCTURE.md); use headless
+Chromium and Selenium for automation. Use ordinary inputs. Report observed
+outcomes, distinguish absent components from checks you could not run.
+
+- **Reflow:** At 100% zoom and 16px default text, test 1280px, 375px, and
+  320px CSS viewports. Require 0px page-level horizontal overflow. Fixed-width
+  content may scroll inside a named, keyboard-accessible preview. Check dialog
+  margins and reachable actions.
+
+- **Text size vs. zoom:** At 320px, set the browser default font to 32px, zoom
+  still 100%. Separately hold the desktop window size fixed, reset the font to
+  16px, and use real 200% browser zoom. Record effective viewports; check both
+  for clipping, overflow, and unreachable controls. CSS root size and device
+  scale factor are not browser zoom.
+
+- **Hierarchy and states:** At each width, identify what draws the eye first.
+  Check reachable secondary controls, radii, text axes, popover position, and
+  centered empty states. Hover first/middle/last rows: dividers must disappear
+  and return. Verify desktop selection fill, unchanged search-action/pagination
+  hover surfaces, and the compact field’s longest value.
+
+- **Focus:** Open a row by keyboard in single-pane view and go Back. Verify the
+  detail heading and then the originating row receive focus. Open and dismiss
+  search or a dialog; check focus return and draft handling. Compare pointer
+  borders with keyboard outlines, including destructive actions.
+
+- **Preferences:** Measure necessary control boundaries on actual backgrounds.
+  Check indicators in forced colors. Repeat transitions with reduced motion:
+  state and feedback must not wait for movement.
+
+- **Accessible results:** Inspect names and status text in the accessibility
+  tree before and after success and a recoverable error. Can someone understand
+  the result without seeing it? When changing live regions, test announcements
+  with a screen reader; a tree snapshot does not prove what was spoken.
