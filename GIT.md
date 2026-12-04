@@ -3,8 +3,11 @@
 ## Before staging, committing, or pushing
 
 - Review `git status --short`, `git diff --summary`, and
-  `git diff --cached --summary`. Stage only intended changes. Keep scratch
-  previews, mock servers, `node_modules`, and temp databases outside the repo.
+  `git diff --cached --summary`. Stage only intended changes.
+
+- Keep all generated test artifacts outside the repository, even if ignored.
+  Use a temporary directory for QA reports, screenshots, scratch previews,
+  mock servers, `node_modules`, and test databases. Never stage or commit them.
 
 - Compare index modes (`git ls-files --stage`) with disk. Windows with
   `core.symlinks=false` can flatten a symlink even with a clean diff. Reject

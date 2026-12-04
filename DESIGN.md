@@ -180,6 +180,12 @@ on white. An identifiable icon need not have a prominent border too.
 
 ### Feedback
 
+- **Status panels:** Keep the panel within the content column. Pair the
+  message with a leading state icon aligned to the heading’s first line, not a
+  trailing icon across the panel. Use `text-base/5 font-semibold` for the
+  heading and `text-sm/normal` for supporting text. Avoid hero-sized headings
+  and excess padding; convey the state with text and an icon, not just color.
+
 - **Toast:** Text only; `role="status"`, bottom center, `rounded-full bg-ink
   px-4 py-2.5 text-center text-sm text-white`. Use `fixed inset-x-4 bottom-5`
   or position above the input bar. For transient notices, dismiss after about
@@ -226,7 +232,7 @@ on white. An identifiable icon need not have a prominent border too.
    original `class`/`style` attributes, class construction, and all conditional
    branches. Grep hits on `[` or `#` are candidates, not failures.
 
-2. In a disposable `node:22-alpine` lint directory use `oxlint`, `@shadcn/lint`,
+2. In a disposable `node:26-alpine` lint directory use `oxlint`, `@shadcn/lint`,
    `tailwindcss@4`, a `package.json`, and a `theme.css` starting with
    `@import "tailwindcss";` followed by the actual surface theme and utilities.
    HTML/Jinja is not JSX: project complete literal class lists from each source
@@ -271,6 +277,11 @@ outcomes, distinguish absent components from checks you could not run.
   centered empty states. Hover first/middle/last rows: dividers must disappear
   and return. Verify desktop selection fill, unchanged search-action/pagination
   hover surfaces, and the compact field’s longest value.
+
+- **Status panel states:** Review all supported states side by side on desktop
+  and mobile, not just the default state. Check type scale, leading-icon
+  alignment, and wrapping with the longest real copy. Use browser fixtures
+  rather than disturbing live services to show a failure state.
 
 - **Focus:** Open a row by keyboard in single-pane view and go Back. Verify the
   detail heading and then the originating row receive focus. Open and dismiss

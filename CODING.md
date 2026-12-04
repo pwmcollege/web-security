@@ -24,7 +24,29 @@
   new or changed Python files. Pass extensionless Python shebang executables by
   path; directory discovery skips them.
 
+### Flask challenges
+
+- Create `app` at module scope. Register routes on module-level functions
+  with `@app.route(...)` or method decorators such as `@app.get(...)`. Do not
+  wrap app construction or route definitions in `create_app()` or `main()`.
+
+- Use `app = Flask(__name__)` when Flask can find resources beside the module.
+  For an `exec-suid` entry point, use
+  `app = Flask(__name__, root_path="/challenge")` so templates and static files
+  resolve under `/challenge`. Other launchers may need the explicit root too.
+
+- A directly executed server calls `app.run(...)` after registering routes.
+  A `__main__` guard may wrap startup, not app construction. For a WSGI runner,
+  export the callable it expects (e.g., `application = app` for
+  `wsgi:application`); do not call `app.run()` on import.
+
 ## Web sources
+
+For HTML/Jinja formatting, follow the project’s [djLint config](.djlintrc),
+including its DOCTYPE spelling. From the repo root, run
+`djlint --check path/to/template.html` to see the formatting diff. `--lint`
+alone does not check formatting. Use `--reformat` to apply the diff after
+checking shared-file scope and reviewing whitespace-sensitive content.
 
 Use blank lines between:
 
