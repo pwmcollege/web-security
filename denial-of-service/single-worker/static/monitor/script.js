@@ -53,6 +53,7 @@ let lastHistory = "";
 let selectedBar = null;
 let copyReset;
 let flagAnimation;
+let flagOpener;
 let events;
 
 function ageOf(sample) {
@@ -106,45 +107,64 @@ for (let index = 0; index < HISTORY_LIMIT; index++) {
     bars.appendChild(button);
     barButtons.push(button);
 }
+
 bars.addEventListener("pointerover", (event) => showBar(event.target.closest(".history-bar")));
+
 bars.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "touch") return;
+
     const { left, width } = bars.getBoundingClientRect();
     const index = Math.floor((event.clientX - left) / width * HISTORY_LIMIT);
     showBar(barButtons[Math.max(0, Math.min(HISTORY_LIMIT - 1, index))]);
 });
+
 bars.addEventListener("pointerleave", (event) => {
     if (event.pointerType === "touch") return;
+
     if (bars.contains(document.activeElement)) showBar(document.activeElement);
     else hideBar();
 });
+
 bars.addEventListener("pointercancel", hideBar);
+
 document.addEventListener("pointerdown", (event) => {
     if (!bars.contains(event.target)) hideBar();
 });
-bars.addEventListener("focusin", (event) => showBar(event.target.closest(".history-bar")));
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !flagDialog.open) hideBar();
+});
+
+bars.addEventListener("focusin", (event) => {
+    for (const button of barButtons) button.tabIndex = button === event.target ? 0 : -1;
+
+    showBar(event.target.closest(".history-bar"));
+});
+
 bars.addEventListener("focusout", (event) => {
     if (!bars.contains(event.relatedTarget)) hideBar();
 });
+
 bars.addEventListener("click", (event) => {
     if (event.pointerType !== "touch") showBar(event.target.closest(".history-bar"));
 });
+
 bars.addEventListener("keydown", (event) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End", "Escape"].includes(event.key)) return;
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+
     event.preventDefault();
-    if (event.key === "Escape") {
-        hideBar();
-        return;
-    }
     let index = Number(event.target.dataset.index);
+
     if (event.key === "ArrowLeft") index--;
     if (event.key === "ArrowRight") index++;
-    if (event.key === "Home") index = 0;
+    if (event.key === "Home") index = HISTORY_LIMIT - currentResults.length;
     if (event.key === "End") index = HISTORY_LIMIT - 1;
+
     index = Math.max(0, Math.min(HISTORY_LIMIT - 1, index));
-    for (const button of barButtons) button.tabIndex = -1;
-    barButtons[index].tabIndex = 0;
-    barButtons[index].focus();
+    const target = barButtons[index];
+
+    if (target === document.activeElement) showBar(target);
+    else target.focus({ preventScroll: true });
 });
 
 function refreshTimes() {
@@ -159,31 +179,52 @@ function refreshTimes() {
 
 function renderHistory(history) {
     const summary = summarizeChecks(history);
-    currentResults = summary.results;
-    const signature = JSON.stringify(currentResults);
+    const signature = JSON.stringify(summary.results);
     if (lastHistory === signature) return;
-    lastHistory = signature;
-    const offset = HISTORY_LIMIT - summary.total;
+
     const focused = bars.contains(document.activeElement) ? document.activeElement : null;
+    const checkedAt = focused ? sampleFor(focused)?.checked_at : undefined;
+    currentResults = summary.results;
+    lastHistory = signature;
+
+    const offset = HISTORY_LIMIT - summary.total;
+    let tabStop = focused ?? barButtons.at(-1);
+
+    if (typeof checkedAt === "number" && summary.total) {
+        const index = currentResults.findIndex((sample) => sample.checked_at === checkedAt);
+        tabStop = barButtons[offset + Math.max(0, index)];
+    }
+
     for (let index = 0; index < HISTORY_LIMIT; index++) {
         const button = barButtons[index];
         const sample = currentResults[index - offset];
-        const known = typeof sample?.up === "boolean";
-        button.dataset.state = known ? getCheckState(sample) : "checking";
-        button.tabIndex = (focused ? button === focused : index === HISTORY_LIMIT - 1) ? 0 : -1;
+        button.dataset.state = getCheckState(sample);
+        button.tabIndex = button === tabStop ? 0 : -1;
     }
+
     uptimeValue.hidden = summary.total === 0;
     unknownUptime.hidden = summary.total > 0;
     if (summary.total) uptimeValue.textContent = percentage.format(summary.passRate / 100);
+
     emptyHistory.hidden = summary.total > 0;
     oldestCheck.hidden = summary.total === 0;
     if (!summary.total) oldestCheck.removeAttribute("datetime");
+
     refreshTimes();
+    if (focused && tabStop !== focused) {
+        const tooltipOpen = bars.dataset.interacting === "true";
+        tabStop.focus({ preventScroll: true });
+
+        if (!tooltipOpen) hideBar();
+    }
 }
 
 function openFlag() {
     if (flagDialog.open) return;
+
+    flagOpener = document.activeElement;
     flagDialog.showModal();
+
     if (!reducedMotion.matches) {
         flagAnimation = window.Motion?.animate(
             flagDialog, { opacity: [0, 1], scale: [0.97, 1], y: ["0.375rem", "0rem"] }, { duration: 0.2, ease: "easeOut" },
@@ -208,17 +249,22 @@ function render(snapshot) {
 }
 
 showFlag.addEventListener("click", openFlag);
+
 reducedMotion.addEventListener("change", (event) => {
     if (!event.matches) return;
 
     flagAnimation?.complete();
     flagAnimation = undefined;
 });
+
 flagDialog.addEventListener("close", () => {
     flagAnimation?.cancel();
     flagAnimation = undefined;
-    showFlag.focus({ preventScroll: true });
+    const opener = flagOpener?.isConnected && flagOpener !== document.body ? flagOpener : showFlag;
+    opener.focus({ preventScroll: true });
+    flagOpener = undefined;
 });
+
 flagDialog.addEventListener("click", (event) => {
     if (event.target !== flagDialog) return;
     const { left, right, top, bottom } = flagDialog.getBoundingClientRect();

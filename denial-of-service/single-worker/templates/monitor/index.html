@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" class="scheme-light motion-safe:scroll-smooth">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Watchdog</title>
+        {% set assets = 'https://cdn.internal' if request.host.partition(':')[0] == 'challenge.internal' else './assets' %}
+        <link rel="icon" href="data:," />
+        <link rel="stylesheet" href="{{ assets }}/fonts/geist.css" />
+        <style type="text/tailwindcss">{% include "monitor/theme.css" %}</style>
+        <script src="{{ assets }}/tailwind/tailwind.min.js" defer></script>
+        <script src="{{ assets }}/lucide/lucide.min.js" defer></script>
+        <script src="{{ assets }}/motion/motion.min.js" defer></script>
+        <script src="./static/monitor/script.js" type="module"></script>
+    </head>
+    <body class="@container flow-root min-h-dvh bg-white font-sans text-base/normal text-ink antialiased has-open:overflow-hidden">
+        <a class="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-white"
+           href="#main">Skip to status</a>
+
+        <header class="mx-auto mt-4 flex min-h-11 w-full max-w-2xl flex-wrap items-center justify-between gap-3 px-6 @max-md:px-4 @max-3xs:px-3">
+            <span class="py-1 text-xl leading-none font-extrabold tracking-tight @max-3xs:text-base">
+                Watchdog<span class="ms-0.5 inline-block size-1 rounded-full bg-muted/50 forced-colors:bg-current forced-colors:forced-color-adjust-none"
+                              aria-hidden="true"></span>
+            </span>
+            <button class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-field px-4 text-sm font-medium text-ink hover:bg-edge"
+                    id="showFlag"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-controls="flagDialog"
+                    hidden>
+                <i data-lucide="flag" class="size-4.5 shrink-0" aria-hidden="true"></i>
+                Flag
+            </button>
+        </header>
+
+        <main class="mx-auto flex w-full max-w-2xl flex-col gap-8 px-6 pt-10 pb-8 @max-md:px-4 @max-md:pt-8 @max-3xs:px-3"
+              id="main"
+              tabindex="-1">
+            <section class="overall-status flex items-start gap-2.5 rounded-2xl px-3.5 py-2.5"
+                     id="overallStatus"
+                     data-state="checking"
+                     aria-live="polite"
+                     aria-atomic="true">
+                <span class="status-icons status-color size-5 shrink-0" aria-hidden="true">
+                    <i data-lucide="clock-3" class="checking-icon size-5"></i>
+                    <i data-lucide="wifi-off" class="disconnected-icon size-5"></i>
+                    <i data-lucide="circle-check" class="operational-icon size-5"></i>
+                    <i data-lucide="triangle-alert" class="degraded-icon size-5"></i>
+                    <i data-lucide="circle-x" class="outage-icon size-5"></i>
+                </span>
+                <div class="min-w-0 wrap-anywhere">
+                    <h1 class="text-base/5 font-semibold text-pretty" id="statusTitle">
+                        <span data-banner-state="checking">Checking system status…</span>
+                        <span data-banner-state="disconnected">Disconnected</span>
+                        <span data-banner-state="operational">All systems operational</span>
+                        <span data-banner-state="degraded">The service is experiencing issues</span>
+                        <span data-banner-state="outage">The service is unavailable</span>
+                    </h1>
+                    <p class="mt-0.5 text-sm/normal text-ink/75" id="statusDescription">
+                        <span data-banner-state="checking">Waiting for the first health check.</span>
+                        <span data-banner-state="disconnected">The connection to the monitor was lost. Showing the last received checks while reconnecting…</span>
+                        <span data-banner-state="operational">No issues detected with app.internal.</span>
+                        <span data-banner-state="degraded">Some health checks are failing for app.internal.</span>
+                        <span data-banner-state="outage">Health checks are consistently failing for app.internal.</span>
+                    </p>
+                </div>
+            </section>
+
+            <section id="serviceStatus"
+                     data-state="checking"
+                     aria-labelledby="systemHeading">
+                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-rule pb-2.5">
+                    <h2 class="text-sm font-semibold" id="systemHeading" translate="no">app.internal</h2>
+                    <span class="text-sm text-muted tabular-nums"
+                          id="uptime"
+                          aria-describedby="uptimeHelp"><span id="uptimeValue" hidden></span><span id="unknownUptime">—</span> uptime</span>
+                </div>
+                <div class="history-wrap relative mt-2">
+                    <div class="history-bars flex h-11 items-stretch"
+                         id="bars"
+                         role="group"
+                         aria-label="Recent health checks"
+                         aria-describedby="chartHelp"></div>
+
+                    <template id="historyBar">
+                        <button class="history-bar" type="button" tabindex="-1"></button>
+                    </template>
+
+                    <div class="history-tooltip rounded-2xl border border-edge bg-white px-3 py-2.5 text-xs/relaxed wrap-anywhere shadow-floating"
+                         id="historyTooltip"
+                         aria-hidden="true">
+                        <time class="block font-medium" id="tooltipTime" hidden></time>
+                        <span class="block font-medium" id="noCheckRecorded">No check recorded</span>
+                        <span class="tooltip-result mt-1 flex items-center gap-1.5 text-muted"
+                              id="tooltipResult"
+                              data-state="checking">
+                            <span data-check-state="checking">No data</span>
+                            <span data-check-state="operational">Operational</span>
+                            <span data-check-state="degraded">Degraded</span>
+                            <span data-check-state="outage">Unavailable</span>
+                        </span>
+                    </div>
+                </div>
+                <p class="sr-only" id="chartHelp">Use the left and right arrow keys to inspect checks.</p>
+                <p class="sr-only"
+                   id="uptimeHelp">Uptime is the percentage of successful checks in the displayed window.</p>
+                <div class="mt-1 flex items-center justify-between gap-3 text-xs text-muted">
+                    <span id="emptyHistory">No checks recorded yet</span>
+                    <time id="oldestCheck" hidden></time>
+                    <span>Now</span>
+                </div>
+            </section>
+
+            <noscript>
+                <p class="rounded-2xl bg-field px-3.5 py-2.5 text-sm text-muted">Enable JavaScript to see service status.</p>
+            </noscript>
+        </main>
+
+        <dialog class="fixed inset-3 m-auto w-auto max-w-lg overflow-auto overscroll-contain rounded-3xl border border-edge bg-white p-5 text-ink shadow-floating backdrop:bg-ink/30 @max-3xs:p-3"
+                id="flagDialog"
+                aria-labelledby="flagHeading">
+            <div class="flex items-center justify-between gap-2 @max-3xs:flex-col-reverse @max-3xs:items-stretch @max-3xs:gap-1">
+                <h2 class="text-xl leading-tight font-bold tracking-tight wrap-anywhere @max-3xs:text-lg"
+                    id="flagHeading"
+                    tabindex="-1"
+                    autofocus>Challenge complete</h2>
+                <form class="@max-3xs:self-end" method="dialog">
+                    <button class="group grid size-11 place-items-center rounded-full"
+                            type="submit"
+                            aria-label="Close flag">
+                        <span class="grid size-9 place-items-center rounded-full group-hover:bg-field motion-safe:transition-colors motion-safe:duration-150">
+                            <i data-lucide="x" class="size-4.5" aria-hidden="true"></i>
+                        </span>
+                    </button>
+                </form>
+            </div>
+            <div class="mt-3 rounded-2xl border border-edge p-1.5">
+                <pre class="max-h-56 overflow-auto rounded-xl bg-field p-3 font-mono text-sm/relaxed whitespace-pre-wrap wrap-anywhere select-text"
+                     id="flagValue"
+                     aria-label="Flag"></pre>
+            </div>
+            <p class="sr-only mt-2 text-sm text-muted"
+               id="copyMessage"
+               role="status"></p>
+            <div class="mt-4 flex justify-end">
+                <button class="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink/85"
+                        id="copyFlag"
+                        type="button"
+                        data-copied="false"
+                        aria-label="Copy flag">
+                    <span class="relative size-4.5 shrink-0" aria-hidden="true">
+                        <i data-lucide="copy" class="copy-icon absolute inset-0 size-4.5"></i>
+                        <i data-lucide="check" class="copied-icon absolute inset-0 size-4.5"></i>
+                    </span>
+                    <span class="copy-labels" aria-hidden="true">
+                        <span class="copy-label-default">Copy flag</span>
+                        <span class="copy-label-done">Copied</span>
+                    </span>
+                </button>
+            </div>
+        </dialog>
+    </body>
+</html>
