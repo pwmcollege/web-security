@@ -65,14 +65,36 @@ interfaces:
   This is separate from `allow_privileged` / student Practice mode
   (`dojo.mode: privileged`).
 
-- Ask before switching to Kata. Require it only for `.init` or challenges that
-  need `ip addr`, `ip route`, `iptables` port/UID filtering, or elevated
-  kernel/interface capabilities. Otherwise recommend `runc` with all services,
-  including the CDN, active.
+- Ask before switching to Kata. Require it for XSS and XSS-adjacent challenges,
+  or for `.init` or challenges that need `ip addr`, `ip route`, `iptables`
+  port/UID filtering, or elevated kernel/interface capabilities. Otherwise
+  recommend `runc` with all services, including the CDN, active.
 
 - All containers set `net.ipv4.ip_unprivileged_port_start=1024`. Binding ports
   below 1024 (`80`, `81`, `443`) needs root (e.g., nginx started by `.init`)
   or `exec-suid`, independent of the runtime.
+
+## XSS cookie isolation
+
+All XSS and XSS-adjacent challenges, including DOM clobbering, must set or
+inherit `privileged: true` and install `iptables` rules in `.init`. Give
+protected challenge hosts dedicated IP addresses separate from addresses
+intended for student-hosted servers. Reject TCP and UDP traffic to unprivileged
+ports on the protected addresses, while leaving student-use addresses such as
+`127.0.0.1` available. Apply equivalent `ip6tables` rules wherever IPv6 is
+reachable. Install rules in the namespaces and packet paths carrying this
+traffic, and fail initialization if they cannot be installed. Prevent students
+from changing the rules or binding privileged ports, install the rules before
+victim traffic, and preserve intended challenge and CDN access. Verify blocked
+and permitted traffic in the target image without attempting a solve.
+
+Cookies are scoped by request hostname/domain and path, not port or resolved
+IP. `HttpOnly` blocks JavaScript access, not automatic browser transmission: a
+cookie for a host may accompany a request to another port on that host. A
+dedicated server address permits targeted filtering, but does not by itself
+stop a student in the same namespace from binding another unprivileged port on
+that address. The firewall blocks delivery to that listener even if binding
+succeeds; it does not prevent requests to the intended service.
 
 ## CDN without Kata
 
@@ -81,7 +103,8 @@ Only `CDN_HOST=cdn.internal` and `CDN_PORT=443` together (the defaults) enable
 TLS with `internal.cert.pem` and `internal.key.pem`; otherwise the CDN serves
 HTTP. If `/challenge/.cdn_enforce_host` exists, `Host` must match `CDN_HOST`.
 
-Neither pattern needs `ip`, `iptables`, or Kata:
+Neither CDN pattern alone needs `ip`, `iptables`, or Kata. This does not replace
+XSS cookie isolation:
 
 - **HTTP loopback:** Choose a high port (example: `CDN_HOST=127.0.0.1` and
   `CDN_PORT=8081`). Omit the host enforcement file or pass the matching `Host`.

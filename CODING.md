@@ -36,15 +36,22 @@ shebangs.
   with `@app.route(...)` or method decorators such as `@app.get(...)`. Do not
   wrap app construction or route definitions in `create_app()` or `main()`.
 
-- Use `app = Flask(__name__)` when Flask can find resources beside the module.
-  For an `exec-suid` entry point, use
-  `app = Flask(__name__, root_path="/challenge")` so templates and static files
-  resolve under `/challenge`. Other launchers may need the explicit root too.
+- If a Flask server's shebang starts with `#!/usr/bin/exec-suid`, construct the
+  app with `root_path="/challenge"` so templates and static files resolve under
+  `/challenge`. Otherwise omit `root_path`, normally using `app = Flask(__name__)`.
 
-- A directly executed server calls `app.run(...)` after registering routes.
-  A `__main__` guard may wrap startup, not app construction. For a WSGI runner,
-  export the callable it expects (e.g., `application = app` for
-  `wsgi:application`); do not call `app.run()` on import.
+- After imports, keep only app construction and module-level variables used by
+  application functions above the function definitions. Put other app setup,
+  including `app.secret_key` and individual `app.config[...]` assignments, at
+  the bottom of the module, after the definitions and before `app.run(...)` when
+  present. For WSGI, apply configuration on import; move setup earlier only when
+  import-time dependencies require it. Multiple individual `app.config[...]`
+  assignments are fine; `app.config.update(...)` is not required.
+
+- A directly executed server calls `app.run(...)` at the bottom after registering
+  routes, without a `__main__` guard. For a WSGI runner, export the callable it
+  expects (e.g., `application = app` for `wsgi:application`); do not call
+  `app.run()` on import.
 
 ## Page and API routes
 

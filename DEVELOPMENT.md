@@ -49,12 +49,15 @@ is valid if it is a real link in the checkout and resolves to a tracked
 `100755` file with the required shebang. For flattened links, see
 [GIT.md](GIT.md#before-staging-committing-or-pushing).
 
+Use SGID only when the user explicitly requests it, including when combined with
+SUID in modes such as `6xxx`.
+
 Before committing any challenge change, check:
 
 - After locking down `/challenge` (often to `0444`), `.init` must grant execute
   permission to each `/challenge` executable before invoking it.
-- `.init` must set SUID or SGID (`4xxx`, `2xxx`, or `6xxx`) on files with an
-  `exec-suid` shebang; no other file may receive either bit.
+- `.init` must set SUID (normally `4xxx`) on files with an `exec-suid` shebang;
+  no other file may receive SUID or SGID.
 
 On a permission or shebang mismatch, **warn and refuse to commit** unless the
 user explicitly allows it.
