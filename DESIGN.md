@@ -91,10 +91,17 @@ and contrast, not keyboard focus.
 
 ### Actions and navigation
 
+- **Hover feedback:** Fade button and action-link colors both in and out. Put
+  `motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out`
+  on the element whose color changes, not on a `hover:` variant. For an
+  icon trigger, this includes the inner disc if it changes color. Set the
+  outline color at rest so keyboard focus appears immediately. Skip the fade
+  when reduced motion is requested.
+
 - **Primary pill:** `min-h-11 rounded-full px-4 text-sm font-medium`, `bg-ink`
   with white text and `hover:bg-ink/85`. One primary action per form or modal
   footer. Secondary: `bg-field hover:bg-edge`. Use `.destructive` for destructive
-  buttons/links: `text-danger hover:bg-danger-surface`,
+  buttons and menu items: `text-danger hover:bg-danger-surface`,
   `disabled:hover:bg-transparent`, and `focus-visible:outline-danger`.
 
 - **Circular triggers:** `size-11` target around a centered `size-9` disc.
@@ -106,8 +113,12 @@ and contrast, not keyboard focus.
   applicable. Put them in a `rounded-3xl p-2` panel.
 
 - **Inline links:** `rounded-lg px-1.5 py-0.5 -mx-1.5`,
-  `text-muted hover:text-ink`; never pill-sized. Do not use `enabled:` on
-  anchors. Previous/Next are links with no hover fill; when unavailable, remove
+  `text-muted hover:text-ink`; never pill-sized. Change the text color on hover,
+  not the background, including for destructive inline actions. Keep a visible
+  keyboard outline. Align repeated row actions to the same text edge as the
+  header action. Truncate long filenames with an ellipsis before shrinking an
+  action; keep the full name in the accessible text and download name.
+  Do not use `enabled:` on anchors. For unavailable Previous/Next links, remove
   `href` and set `aria-disabled`. If one had focus, move it to the page field or
   results heading.
 
@@ -224,6 +235,11 @@ on white. An identifiable icon need not have a prominent border too.
   state changes immediate, including JS animation and scrolling. Keep feedback
   visible and list selection instant.
 
+- Give user-triggered disclosures, including nested ones, motion consistent
+  with their parent surface. Check opening and closing at desktop and narrow
+  widths and verify both are instant with reduced motion. Animation must not
+  delay focus return or leave closed controls reachable by keyboard.
+
 ## QA gate
 
 ### Template lint
@@ -277,6 +293,23 @@ outcomes, distinguish absent components from checks you could not run.
   centered empty states. Hover first/middle/last rows: dividers must disappear
   and return. Verify desktop selection fill, unchanged search-action/pagination
   hover surfaces, and the compact field’s longest value.
+
+- **List and detail:** Test empty, single-item, and multi-item lists on first
+  load, reload, and return from another section. Verify any state change caused
+  by viewing an item against the detail actually visible, not just a selected
+  row. A hidden mobile detail must have no side effects. A refresh must not
+  immediately undo an explicit user action. Measure full-width controls against
+  the list edges. At enlarged text sizes, check both edges of a row action's
+  focus outline and its alignment with a wrapped header action. Double-click a
+  Remove action: the row that moves under the pointer must survive.
+
+- **Combined hover and selection:** Confirm the browser matches
+  `(hover: hover)` before testing. Pointer movement alone can trigger `:hover`
+  while headless Chromium still suppresses hover media rules. At desktop and
+  narrow widths, hover a row next to a current or selected row, then swap
+  their roles. Inspect both rows together after transitions settle: fills must
+  stay within their rows, and the current indicator and keyboard focus must
+  remain distinguishable. Capture the combined state when fixing a regression.
 
 - **Status panel states:** Review all supported states side by side on desktop
   and mobile, not just the default state. Check type scale, leading-icon

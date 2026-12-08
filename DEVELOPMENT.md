@@ -43,8 +43,13 @@ A regular file with multiple hard links shares its inode. Choose by scope:
 
 ## Executables and `.init`
 
-Keep `.init` and all challenge shebang executables at Git mode `100755` with
-intact shebangs. Before committing any challenge change, check:
+Keep `.init` and all challenge shebang executables executable with intact
+shebangs. Track regular files at Git mode `100755`. A symlink at mode `120000`
+is valid if it is a real link in the checkout and resolves to a tracked
+`100755` file with the required shebang. For flattened links, see
+[GIT.md](GIT.md#before-staging-committing-or-pushing).
+
+Before committing any challenge change, check:
 
 - After locking down `/challenge` (often to `0444`), `.init` must grant execute
   permission to each `/challenge` executable before invoking it.
