@@ -404,7 +404,7 @@ def index():
     )
 
     return render_template(
-        "unarchive.html",
+        "app/index.html",
         csrf_token=session["csrf"],
         archive_extensions=",".join((".zip", *extensions)),
     )

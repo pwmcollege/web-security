@@ -1,0 +1,44 @@
+@theme {
+    --font-sans: "Geist Variable", Geist, system-ui, sans-serif;
+    --color-ink: #18181b;
+    --color-muted: #606069;
+    --color-field: #f0f0f2;
+    --color-edge: #e4e4e7;
+    --color-rule: #ededf0;
+    --color-danger: #9f1239;
+    --color-danger-surface: #fff1f2;
+}
+
+@layer base {
+    [hidden] { display: none !important; }
+
+    button:not(:disabled) { @apply cursor-pointer; }
+
+    button:disabled { @apply cursor-wait opacity-65; }
+
+    :is(a, button, [tabindex]) { @apply outline-ink; }
+
+    :focus-visible { @apply outline-solid outline-2 outline-offset-2; }
+}
+
+@utility destructive {
+    @apply text-danger outline-danger hover:bg-danger-surface disabled:hover:bg-transparent;
+}
+
+@media (hover: hover) {
+    .entry-list > li:hover,
+    .entry-list > li:hover + li {
+        border-color: transparent;
+    }
+}
+
+@media (forced-colors: active) {
+    .brand-dot {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    .icon-disc { border-color: ButtonText; }
+
+    :focus-visible { outline-color: Highlight; }
+}
