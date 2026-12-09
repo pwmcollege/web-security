@@ -1,26 +1,31 @@
-{% from "icons.html" import icon %}
-{% set root = app_root|default('./') %}
-{% set asset_base = 'https://cdn.internal/' if request.host.split(':', 1)[0]|lower == 'challenge.internal' else root ~ 'assets/' %}
-{% macro wordmark(spacing="") -%}
-    <a class="wordmark {{ spacing }}"
-       href="{{ '#inbox' if me is defined else './' }}"{% if me is defined %} data-folder="inbox"{% endif %} aria-label="Mail home"><span>Mail<span class="brand-dot ms-0.5 inline-block size-1 rounded-full bg-muted/50" aria-hidden="true"></span></span></a>
+{% set asset_base = 'https://cdn.internal/' if request.host.split(':', 1)[0]|lower == 'challenge.internal' else './assets/' %}
+
+{% macro icon(name, size="size-4.5") -%}
+    <i class="icon {{ size }}" data-lucide="{{ name }}" aria-hidden="true"></i>
 {%- endmacro %}
-<!doctype html>
+
+{% macro wordmark(spacing="") -%}
+    <a class="wordmark hover:text-ink/75 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out {{ spacing }}"
+       href="{{ '#inbox' if me is defined else './' }}"{% if me is defined %} data-folder="inbox"{% endif %}
+       aria-label="Mail home"><span>Mail<span class="brand-dot ms-0.5 inline-block size-1 rounded-full bg-muted/50"
+                                              aria-hidden="true"></span></span></a>
+{%- endmacro %}
+<!DOCTYPE html>
 <html lang="en" class="scheme-light">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#ffffff">
-    <title>{% block title %}Mail{% endblock %}</title>
-    <link rel="icon" href="data:,">
-    <link rel="stylesheet" href="{{ asset_base }}fonts/geist.css">
-    <style type="text/tailwindcss">{% include "theme.css" %}</style>
-    <script src="{{ asset_base }}tailwind/tailwind.min.js" defer></script>
-    <script src="{{ asset_base }}lucide/lucide.min.js" defer></script>
-    {% if me is defined %}<script src="{{ asset_base }}motion/motion.min.js" async></script>{% endif %}
-    <script src="{{ root }}static/app.js" defer></script>
-</head>
-<body class="@container flex h-dvh flex-col bg-white font-sans text-base leading-normal text-ink antialiased">
-    {% block content %}{% endblock %}
-</body>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+        <title>{% block title %}Mail{% endblock %}</title>
+        <link rel="icon" href="data:,">
+        <link rel="stylesheet" href="{{ asset_base }}fonts/geist.css">
+        <style type="text/tailwindcss">{% include "theme.css" %}</style>
+        <script src="{{ asset_base }}tailwind/tailwind.min.js" defer></script>
+        <script src="{{ asset_base }}lucide/lucide.min.js" defer></script>
+        {% if me is defined %}<script src="{{ asset_base }}motion/motion.min.js" async></script>{% endif %}
+        <script src="./static/app.js" defer></script>
+    </head>
+    <body class="@container flex h-dvh flex-col bg-white font-sans text-base leading-normal text-ink antialiased">
+        {% block content %}{% endblock %}
+    </body>
 </html>
