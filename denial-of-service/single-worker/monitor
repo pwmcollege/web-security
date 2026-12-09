@@ -2,6 +2,7 @@
 
 import glob
 import json
+import os
 import threading
 import time
 from collections import deque
@@ -25,8 +26,6 @@ state = {
     "flag": None,
 }
 
-CLEAR = "\033[2J\033[H"
-
 
 def read_flag():
     with open("/flag") as f:
@@ -35,23 +34,27 @@ def read_flag():
 
 def list_ttys():
     seen, out = set(), []
+
     for p in glob.glob("/dev/pts/[0-9]*") + glob.glob("/dev/tty[0-9]*"):
         if p not in seen:
             seen.add(p)
             out.append(p)
+
     return out
 
 
 def broadcast_flag(flag):
     message = f"The server is down! Your flag is: {flag}\n"
+
     for tty in list_ttys():
         with suppress(OSError), open(tty, "w", buffering=1, errors="ignore") as f:
-            f.write(CLEAR)
+            f.write("\033[2J\033[H")
             f.write(message)
 
 
 def probe_loop():
     broadcast_ticks = 0
+
     while True:
         try:
             r = session.get(
@@ -62,6 +65,7 @@ def probe_loop():
             up = r.status_code == 200
         except requests.RequestException:
             up = False
+
         state["up"] = up
         state["fails"] = 0 if up else state["fails"] + 1
         state["history"].append(
@@ -103,6 +107,7 @@ def events():
 
 threading.Thread(target=probe_loop, daemon=True).start()
 
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"
 app.run(
     "challenge.internal",

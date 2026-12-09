@@ -21,7 +21,7 @@ def run_elf():
     try:
         padding = "=" * (-len(encoded) % 4)
         blob = base64.urlsafe_b64decode(encoded + padding)
-    except (ValueError, binascii.Error):
+    except ValueError, binascii.Error:
         return "Invalid base64 payload", 400
 
     if not blob.startswith(b"\x7fELF"):
@@ -69,6 +69,7 @@ def run_elf():
         }, 200
 
 
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"
 app.run(
     "challenge.internal",

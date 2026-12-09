@@ -52,19 +52,6 @@ TAR_FORMATS = {
 }
 
 app = Flask(__name__)
-app.config.update(
-    SECRET_KEY=secrets.token_bytes(32),
-    MAX_CONTENT_LENGTH=MAX_UPLOAD,
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Strict",
-)
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1)
-
-root = Path(tempfile.mkdtemp(prefix=""))
-archives = {}
-app.extensions["archive_root"] = root
-app.extensions["archives"] = archives
-atexit.register(shutil.rmtree, root, ignore_errors=True)
 
 
 def validate_entries(entries, kind):
@@ -551,5 +538,18 @@ def clear(archive_id):
 
     return "", 204
 
+
+root = Path(tempfile.mkdtemp(prefix=""))
+archives = {}
+
+atexit.register(shutil.rmtree, root, ignore_errors=True)
+
+app.config["SECRET_KEY"] = secrets.token_bytes(32)
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Strict"
+app.extensions["archive_root"] = root
+app.extensions["archives"] = archives
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1)
 
 application = app

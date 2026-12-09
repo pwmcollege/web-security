@@ -1,10 +1,10 @@
 #!/usr/bin/exec-suid -- /usr/local/bin/python -I
 
+import json
 import os
 import secrets
 import sqlite3
 import tempfile
-import json
 
 from flask import (
     Flask,
@@ -24,11 +24,11 @@ app = Flask(__name__, root_path="/challenge")
 # this application can store data. You don't need to understand its internals, just
 # that it processes SQL queries using db.execute().
 class TemporaryDB:
-    def __init__(self):
-        self.db_file = tempfile.NamedTemporaryFile("x", suffix=".db")
+    def __init__(self, db_path):
+        self.db_path = db_path
 
     def execute(self, sql, parameters=()):
-        with sqlite3.connect(self.db_file.name) as connection:
+        with sqlite3.connect(self.db_path) as connection:
             connection.row_factory = sqlite3.Row
             cursor = connection.cursor()
             result = cursor.execute(sql, parameters)
@@ -36,20 +36,8 @@ class TemporaryDB:
             return result
 
 
-db = TemporaryDB()
-
-db.execute("""CREATE TABLE golfer (
-    username TEXT PRIMARY KEY,
-    password TEXT,
-    golfSteps DEFAULT '[]',
-    walls DEFAULT '{"vert":[], "horiz":[]}'
-)""")
-db.execute("INSERT INTO golfer (username,password) VALUES ('hacker', '1337')")
-db.execute("INSERT INTO golfer (username,password) VALUES ('guest', 'password')")
-
-
 @app.after_request
-def add_headers(response: Response):
+def add_headers(response):
     response.headers["Content-Security-Policy"] = (
         "default-src 'self' https://cdn.internal;"
         f"script-src 'nonce-{g.nonce}' 'strict-dynamic' https://cdn.internal;"
@@ -125,8 +113,8 @@ def handle_recording():
                 (str(sanitized_data), json.dumps(recording_data["walls"]), username),
             )
             return Response("HTTP 200 OK", 200)
-        except Exception as e:
-            print(e)
+        except Exception:
+            app.logger.exception("Bad recording data")
             return Response("Bad Recording Data", 400)
 
 
@@ -159,7 +147,7 @@ def register_menu():
         password = request.form.get("password")
         if not username or not password:
             return redirect(url_for("register_menu", status="error"))
-        result = db.execute(
+        db.execute(
             """INSERT INTO golfer (username, password) VALUES (?,?)""",
             (username, password),
         )
@@ -177,6 +165,18 @@ def gen_nonce():
     g.nonce = secrets.token_urlsafe()
 
 
-app.secret_key = os.urandom(8)
-app.config["SERVER_NAME"] = "challenge.internal:80"
-app.run("challenge.internal", 80)
+with tempfile.NamedTemporaryFile("x", suffix=".db") as db_file:
+    db = TemporaryDB(db_file.name)
+
+    db.execute("""CREATE TABLE golfer (
+    username TEXT PRIMARY KEY,
+    password TEXT,
+    golfSteps DEFAULT '[]',
+    walls DEFAULT '{"vert":[], "horiz":[]}'
+)""")
+    db.execute("INSERT INTO golfer (username,password) VALUES ('hacker', '1337')")
+    db.execute("INSERT INTO golfer (username,password) VALUES ('guest', 'password')")
+
+    app.config["SECRET_KEY"] = os.urandom(64)
+    app.config["SERVER_NAME"] = "challenge.internal:80"
+    app.run("challenge.internal", 80)

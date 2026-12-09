@@ -16,10 +16,12 @@ packages to the [image source] rather than workarounds in `.init`.
   `cp -rL` the selected challenge contents into the container's `/challenge`;
   run `.init` as root there, never on the bind mount.
 
-- **Ask before elevating.** Never install Kata Containers on the author's host.
-  On Docker Engine try unprivileged first. Ask before changing host privileges,
-  using `--privileged`, or adding capabilities (`--cap-add`). Docker Desktop's
-  VM isolates the host but still requires approval for privileged testing.
+- **Testing privileges.** Never install Kata Containers on the author's host.
+  On Docker Engine, try unprivileged first. If Kata is already installed and
+  selected, privileged Kata containers and added capabilities may be used for
+  testing without further approval. Ask before changing host privileges or using
+  `--privileged` or `--cap-add` without Kata. Docker Desktop's VM isolates the
+  host but still requires approval for privileged testing.
 
 - **Final pass.** Development may use unrestricted networking/resources. For
   final verification, block outbound networking: prefer an `--internal` bridge
@@ -65,10 +67,11 @@ interfaces:
   This is separate from `allow_privileged` / student Practice mode
   (`dojo.mode: privileged`).
 
-- Ask before switching to Kata. Require it for XSS and XSS-adjacent challenges,
-  or for `.init` or challenges that need `ip addr`, `ip route`, `iptables`
-  port/UID filtering, or elevated kernel/interface capabilities. Otherwise
-  recommend `runc` with all services, including the CDN, active.
+- Ask before changing a challenge's deployment runtime to Kata. Require it for
+  XSS and XSS-adjacent challenges, or for `.init` or challenges that need
+  `ip addr`, `ip route`, `iptables` port/UID filtering, or elevated
+  kernel/interface capabilities. Otherwise recommend `runc` with all services,
+  including the CDN, active. For local testing, follow the Kata exception above.
 
 - All containers set `net.ipv4.ip_unprivileged_port_start=1024`. Binding ports
   below 1024 (`80`, `81`, `443`) needs root (e.g., nginx started by `.init`)
@@ -117,6 +120,9 @@ XSS cookie isolation:
   `127.0.0.3:443` or a high loopback port, and proxy via nginx on `0.0.0.0:80`.
 
 ## Workspace proxy and nginx
+
+Every nginx configuration must include
+`error_log /var/log/nginx/error.log notice;`.
 
 For `GET /workspace/<container_id>:<target_host>/<sig>/<port>/<path>`, the
 proxy strips the prefix through the port, sets `Host: $host` to the external

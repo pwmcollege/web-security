@@ -2,13 +2,13 @@
 
 import os
 
-from flask import Flask, Response, render_template, request
+from flask import Flask, render_template, request
 
 app = Flask(__name__, root_path="/challenge")
 
 
 @app.after_request
-def add_headers(response: Response):
+def add_headers(response):
     response.headers["Content-Security-Policy"] = (
         "default-src 'self' https://cdn.internal;base-uri 'none';frame-ancestors 'none';"
     )
@@ -31,6 +31,6 @@ def dump_cookies():
     return "Cookies dumped!"
 
 
-app.secret_key = os.urandom(8)
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal:80"
 app.run("challenge.internal", 80)

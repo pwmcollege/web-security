@@ -5,7 +5,6 @@ from pathlib import Path
 from flask import Flask, render_template, request
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 4096
 
 
 def load_entries():
@@ -119,4 +118,5 @@ def lookup():
     }
 
 
+app.config["MAX_CONTENT_LENGTH"] = 4096
 application = app

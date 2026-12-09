@@ -1,6 +1,7 @@
 #!/usr/bin/exec-suid -- /usr/local/bin/python -I
 
 import os
+from pathlib import Path
 
 from flask import Flask, Response, render_template, request
 
@@ -8,7 +9,7 @@ app = Flask(__name__, root_path="/challenge")
 
 
 @app.after_request
-def add_headers(response: Response):
+def add_headers(response):
     response.headers["Content-Security-Policy"] = (
         "default-src 'self' https://cdn.internal;base-uri 'none';frame-ancestors 'none';"
     )
@@ -41,13 +42,16 @@ def main():
 
 @app.route("/showflag", methods=["POST"])
 def dump_flag():
-    if "secret" in request.cookies:
-        if request.cookies.get("secret") == open("/challenge/secret").read():
-            print(open("/flag").read())
-            return "Flag displayed"
+    if (
+        "secret" in request.cookies
+        and request.cookies.get("secret") == Path("/challenge/secret").read_text()
+    ):
+        print(Path("/flag").read_text())
+        return "Flag displayed"
+
     return Response("Unauthorized", 401)
 
 
-app.secret_key = os.urandom(8)
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal:80"
 app.run("challenge.internal", 80)

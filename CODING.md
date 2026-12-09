@@ -40,13 +40,17 @@ shebangs.
   app with `root_path="/challenge"` so templates and static files resolve under
   `/challenge`. Otherwise omit `root_path`, normally using `app = Flask(__name__)`.
 
+- Configure each directly executed Flask app's secret with
+  `app.config["SECRET_KEY"]` and at least 64 cryptographically random bytes,
+  such as `os.urandom(64)` or `secrets.token_bytes(64)`.
+
 - After imports, keep only app construction and module-level variables used by
   application functions above the function definitions. Put other app setup,
-  including `app.secret_key` and individual `app.config[...]` assignments, at
-  the bottom of the module, after the definitions and before `app.run(...)` when
-  present. For WSGI, apply configuration on import; move setup earlier only when
-  import-time dependencies require it. Multiple individual `app.config[...]`
-  assignments are fine; `app.config.update(...)` is not required.
+  including individual `app.config[...]` assignments, at the bottom of the
+  module, after the definitions and before `app.run(...)` when present. For WSGI,
+  apply configuration on import; move setup earlier only when import-time
+  dependencies require it. Use individual `app.config[...]` assignments, not
+  `app.config.update(...)`.
 
 - A directly executed server calls `app.run(...)` at the bottom after registering
   routes, without a `__main__` guard. For a WSGI runner, export the callable it

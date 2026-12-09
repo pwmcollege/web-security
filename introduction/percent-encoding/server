@@ -1,5 +1,7 @@
 #!/usr/local/bin/python -I
 
+import os
+
 from flask import Flask, request
 
 app = Flask(__name__)
@@ -32,6 +34,7 @@ def index():
         return flag_file.read(), 200
 
 
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"
 app.run(
     "challenge.internal",

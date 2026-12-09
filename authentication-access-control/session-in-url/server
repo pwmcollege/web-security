@@ -919,7 +919,7 @@ def delete_message_copy(username, mail_id):
     return "", 204
 
 
-app.secret_key = os.urandom(64)
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
 os.umask(0o077)
 

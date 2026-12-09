@@ -44,7 +44,7 @@ def index():
     return render_template("index.html", msg=msg, sanitized=sanitized)
 
 
-app.secret_key = os.urandom(64)
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"
 app.run(
     "challenge.internal",
