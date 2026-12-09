@@ -63,6 +63,7 @@ def load_entries():
 def search_words(query):
     try:
         pattern = re.compile(query, re.IGNORECASE)
+
     except (re.error, OverflowError, RecursionError) as error:
         raise ValueError("Invalid regex.") from error
 
@@ -105,6 +106,7 @@ def lookup():
 
     try:
         matches = search_words(query) if query else words
+
     except ValueError as error:
         return {"error": str(error)}, 400
 

@@ -6,6 +6,14 @@ import os
 
 from flask import Flask, render_template, request
 
+app = Flask(__name__, root_path="/challenge")
+
+
+@app.route("/", methods=["GET"])
+def index():
+    return render_template("index.html", msg=request.args.get("msg"))
+
+
 NETNS = os.environ.get("NETNS", "challenge_ns")
 CLONE_NEWNET = 0x40000000
 
@@ -15,14 +23,6 @@ with open(f"/var/run/netns/{NETNS}") as ns:
     if libc.setns(ns.fileno(), CLONE_NEWNET) != 0:
         err = ctypes.get_errno()
         raise OSError(err, os.strerror(err))
-
-app = Flask(__name__, root_path="/challenge")
-
-
-@app.route("/", methods=["GET"])
-def index():
-    return render_template("index.html", msg=request.args.get("msg"))
-
 
 app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"

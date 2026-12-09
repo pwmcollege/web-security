@@ -25,14 +25,18 @@ ALLOWED_ATTRS = {
 
 def sanitize(html):
     soup = BeautifulSoup(html, "html5lib")
+
     for tag in soup.find_all(True):
         if tag.name not in ALLOWED_TAGS:
             tag.decompose()
             continue
+
         for attr in list(tag.attrs):
             allowed = ALLOWED_ATTRS.get(tag.name, set())
+
             if attr.lower() not in allowed:
                 del tag.attrs[attr]
+
     body = soup.body
     return body.decode_contents() if body else ""
 

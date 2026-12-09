@@ -160,6 +160,7 @@ def validate_request():
                     abort(403)
 
                 _ = parsed.port
+
             except ValueError:
                 abort(403)
 
@@ -256,6 +257,7 @@ def api_register():
 
     if not username or not password:
         flash("Enter a username and password", "error")
+
     elif (
         username.lower() in ("admin", "system")
         or "@" in username
@@ -264,12 +266,15 @@ def api_register():
         or username in (".", "..")
     ):
         flash("Choose another username", "error")
+
     else:
         try:
             with get_db() as db:
                 create_account(db, username, password)
+
         except sqlite3.IntegrityError:
             flash("That username is taken", "error")
+
         else:
             flash("Account created. Please log in.")
             return redirect("../../login")
@@ -419,6 +424,7 @@ def unlink_attachment(file):
 
     try:
         path.parent.rmdir()
+
     except FileNotFoundError:
         pass
 
@@ -460,6 +466,7 @@ def retry_attachment_cleanup(owner):
                 for file in files:
                     try:
                         cleanup_attachment(db, file)
+
                     except OSError as error:
                         db.execute(
                             "UPDATE attachment_cleanup SET failures = failures + 1, retry_after = ? WHERE id = ?",
@@ -468,6 +475,7 @@ def retry_attachment_cleanup(owner):
                         app.logger.warning(
                             "Attachment cleanup will be retried: %s", error
                         )
+
     except sqlite3.Error as error:
         if error.sqlite_errorcode & 0xFF not in (
             sqlite3.SQLITE_BUSY,
@@ -479,8 +487,10 @@ def retry_attachment_cleanup(owner):
 def cleanup_staging(path):
     try:
         shutil.rmtree(path)
+
     except FileNotFoundError:
         pass
+
     except OSError as error:
         app.logger.warning("Upload staging cleanup will be retried: %s", error)
 
@@ -488,9 +498,11 @@ def cleanup_staging(path):
 def release_staging(path, descriptor):
     try:
         cleanup_staging(path)
+
     finally:
         try:
             os.close(descriptor)
+
         except OSError as error:
             app.logger.warning("Upload staging lock release failed: %s", error)
 
@@ -514,6 +526,7 @@ def stage_upload(cleanup, upload, name):
 def retry_staging_cleanup():
     try:
         sweep_staging()
+
     except OSError as error:
         app.logger.warning("Upload staging cleanup deferred: %s", error)
 
@@ -527,6 +540,7 @@ def sweep_staging():
 
         try:
             fcntl.flock(root, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
         except BlockingIOError:
             return
 
@@ -537,8 +551,10 @@ def sweep_staging():
                     entry.callback(os.close, descriptor)
                     fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     cleanup_staging(path)
+
             except BlockingIOError, FileNotFoundError:
                 continue
+
             except OSError as error:
                 app.logger.warning("Upload staging cleanup deferred: %s", error)
 
@@ -590,8 +606,10 @@ def save_draft(username, draft_id):
 
         if current and key and key == current["last_save"]:
             email = current
+
         elif request.form.get("revision") != revision:
             return draft_changed()
+
         else:
             email = db.execute(
                 """
@@ -650,6 +668,7 @@ def save_draft(username, draft_id):
                 if inserted:
                     (path / name).replace(stored / name)
                     retained.append(file_cleanup)
+
                 else:
                     file_cleanup.close()
 
@@ -772,6 +791,7 @@ def download_attachment(username, file_id):
             as_attachment=True,
             download_name=file["name"],
         )
+
     except FileNotFoundError:
         abort(404)
 
@@ -809,6 +829,7 @@ def send_message(username, draft_id=None):
 
         try:
             draft_id = uuid4() if submitted_id is None else UUID(submitted_id)
+
         except ValueError:
             return {"error": "Supply a valid draft_id to send mail"}, 400
 
@@ -878,11 +899,13 @@ def update_message_copy(username, mail_id):
                 "UPDATE copies SET is_read = ? WHERE id = ? AND owner = ?",
                 (int(request.form["read"]), mail_id, owner),
             )
+
         elif request.form.get("folder") in ("archive", "inbox"):
             changed = db.execute(
                 "UPDATE copies SET folder = ? WHERE id = ? AND owner = ?",
                 (request.form["folder"], mail_id, owner),
             )
+
         else:
             return {"error": "Choose a read state or folder"}, 400
 

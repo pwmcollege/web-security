@@ -21,6 +21,7 @@ def run_elf():
     try:
         padding = "=" * (-len(encoded) % 4)
         blob = base64.urlsafe_b64decode(encoded + padding)
+
     except ValueError, binascii.Error:
         return "Invalid base64 payload", 400
 
@@ -50,8 +51,10 @@ def run_elf():
                 check=False,
                 pass_fds=(fd,),
             )
+
         except subprocess.TimeoutExpired:
             return "Execution timed out", 400
+
         except OSError as error:
             if error.errno in (errno.ENOEXEC, errno.ELIBBAD) or (
                 error.errno == errno.ENOENT and os.path.exists(path)

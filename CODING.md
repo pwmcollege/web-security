@@ -2,9 +2,12 @@
 
 ## Source comments
 
-Do not put comments or commented-out code in source files. Use clear names and
-keep explanations in documentation. Preserve required directives such as
-shebangs.
+**Preserve existing comments and commented-out code.** Update them only when a
+change makes them inaccurate, and remove them only when explicitly requested.
+
+Do not add new comments or commented-out code unless explicitly requested. Use
+clear names and keep explanations in documentation. Preserve required
+directives such as shebangs.
 
 ## Python
 

@@ -70,6 +70,7 @@ def index():
     response.headers["Content-Security-Policy"] = (
         f"style-src 'self' https://cdn.internal 'nonce-{csp_nonce}'; style-src-attr 'none'"
     )
+
     return response
 
 

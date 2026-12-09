@@ -14,10 +14,6 @@ from flask import Flask, Response, render_template
 app = Flask(__name__)
 
 session = requests.Session()
-session.mount(
-    "https://",
-    requests.adapters.HTTPAdapter(pool_connections=2, pool_maxsize=4, max_retries=0),
-)
 
 state = {
     "up": None,
@@ -63,6 +59,7 @@ def probe_loop():
                 verify="/etc/ssl/certs/internal.cert.pem",
             )
             up = r.status_code == 200
+
         except requests.RequestException:
             up = False
 
@@ -75,7 +72,9 @@ def probe_loop():
         if state["flag"] is not None:
             if broadcast_ticks % 10 == 0:
                 broadcast_flag(state["flag"])
+
             broadcast_ticks += 1
+
         elif state["fails"] >= 5:
             state["flag"] = read_flag()
             broadcast_flag(state["flag"])
@@ -105,6 +104,10 @@ def events():
     return Response(stream(), mimetype="text/event-stream")
 
 
+session.mount(
+    "https://",
+    requests.adapters.HTTPAdapter(pool_connections=2, pool_maxsize=4, max_retries=0),
+)
 threading.Thread(target=probe_loop, daemon=True).start()
 
 app.config["SECRET_KEY"] = os.urandom(64)

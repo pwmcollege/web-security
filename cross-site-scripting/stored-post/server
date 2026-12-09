@@ -24,6 +24,7 @@ class TemporaryDB:
             cursor = self.connection.cursor()
             result = cursor.execute(sql, parameters)
             self.connection.commit()
+
             return result
 
 
@@ -102,6 +103,7 @@ def api_register():
 @app.route("/api/posts", methods=["POST"])
 def draft():
     username = session.get("username", None)
+
     if not username:
         abort(403, "Log in first!")
 
@@ -111,30 +113,36 @@ def draft():
         "INSERT INTO posts (content, author, published) VALUES (?, ?, ?)",
         (content, username, bool(request.form.get("publish"))),
     )
+
     return redirect("../")
 
 
 @app.route("/api/posts/publish", methods=["POST"])
 def publish():
     username = session.get("username", None)
+
     if not username:
         abort(403, "Log in first!")
 
     # https://www.sqlite.org/lang_update.html
     post_id = request.form.get("post_id")
+
     if post_id:
         db.execute(
             "UPDATE posts SET published = TRUE WHERE author = ? AND rowid = ?",
             [username, post_id],
         )
+
     else:
         db.execute("UPDATE posts SET published = TRUE WHERE author = ?", [username])
+
     return redirect("../../")
 
 
 @app.route("/", methods=["GET"])
 def index():
     username = session.get("username")
+
     if not username:
         return redirect("./login")
 

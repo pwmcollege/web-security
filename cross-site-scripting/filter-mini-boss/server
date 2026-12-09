@@ -299,12 +299,14 @@ def _decode_js_escapes(value):
     def codepoint(match):
         try:
             return chr(int(match.group(1), 16))
+
         except ValueError, OverflowError:
             return match.group(0)
 
     def octal(match):
         try:
             return chr(int(match.group(1), 8))
+
         except ValueError, OverflowError:
             return match.group(0)
 
@@ -329,10 +331,12 @@ def _decode_js_escapes(value):
 
 def _normalize(value):
     previous = None
+
     while value != previous:
         previous = value
         value = unquote(unescape(value)).replace("\x00", "")
         value = _decode_js_escapes(value)
+
     return value
 
 
@@ -361,6 +365,7 @@ def index():
     response.headers["Content-Security-Policy"] = (
         f"style-src 'self' https://cdn.internal 'nonce-{csp_nonce}'; style-src-attr 'none'"
     )
+
     return response
 
 

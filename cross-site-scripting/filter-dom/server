@@ -69,12 +69,15 @@ def _is_ignorable_text(node):
 
 def _document_nodes(soup):
     nodes = []
+
     for container in (soup.head, soup.body):
         if container is None:
             continue
+
         nodes.extend(
             node for node in container.contents if not _is_ignorable_text(node)
         )
+
     return nodes
 
 
@@ -85,10 +88,12 @@ def is_allowed_tag(tag):
 def extract_script(value):
     soup = BeautifulSoup(value, "html5lib")
     nodes = _document_nodes(soup)
+
     if len(nodes) != 1:
         return None
 
     tag = nodes[0]
+
     if not isinstance(tag, Tag):
         return None
 

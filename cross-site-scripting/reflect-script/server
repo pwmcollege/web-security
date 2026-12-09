@@ -25,6 +25,7 @@ def apply_csp(response):
         "object-src 'none'; "
         "base-uri 'none'"
     )
+
     return response
 
 

@@ -1,5 +1,12 @@
 # Challenge infrastructure
 
+## Network changes
+
+Do not change existing network setup unless the author explicitly requests the
+specific change. This includes firewall rules, addresses, routing, IPv6,
+namespace configuration, and network-related initialization. If a requirement
+below calls for an unrequested network change, report it and ask first.
+
 ## Verify deployment
 
 Use `pwmcollege/challenge-web` on `linux/amd64`; omit `:latest` by default.
