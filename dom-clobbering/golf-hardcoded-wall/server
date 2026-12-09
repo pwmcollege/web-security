@@ -7,6 +7,7 @@ import tempfile
 from flask import (
     Flask,
     Response,
+    g,
     redirect,
     render_template,
     request,
@@ -17,21 +18,23 @@ from flask import (
 app = Flask(__name__, root_path="/challenge")
 
 
-# Don't panic about this class. It simply implements a temporary database in which
+# Don't panic about this function. It simply connects to a temporary database in which
 # this application can store data. You don't need to understand its internals, just
-# that it processes SQL queries using db.execute().
-class TemporaryDB:
-    def __init__(self, db_path):
-        self.db_path = db_path
+# that it provides a connection for SQL queries.
+def get_db():
+    if "db" not in g:
+        g.db = sqlite3.connect(db_file.name)
+        g.db.row_factory = sqlite3.Row
 
-    def execute(self, sql, parameters=()):
-        with sqlite3.connect(self.db_path) as connection:
-            connection.row_factory = sqlite3.Row
-            cursor = connection.cursor()
-            result = cursor.execute(sql, parameters)
-            connection.commit()
+    return g.db
 
-            return result
+
+@app.teardown_appcontext
+def close_db(error):
+    db = g.pop("db", None)
+
+    if db is not None:
+        db.close()
 
 
 @app.after_request
@@ -79,9 +82,11 @@ def handle_recording():
         else:
             return Response("No Username Provided", 404)
 
-        user_recording = db.execute(
-            "SELECT golfSteps FROM golfer WHERE username=?", (username,)
-        ).fetchone()[0]
+        user_recording = (
+            get_db()
+            .execute("SELECT golfSteps FROM golfer WHERE username=?", (username,))
+            .fetchone()[0]
+        )
 
         return Response(user_recording, mimetype="application/json")
 
@@ -101,10 +106,11 @@ def handle_recording():
             for stroke in recording_data:
                 sanitized_data.append([int(stroke[0]), int(stroke[1])])
 
-            db.execute(
-                "UPDATE golfer SET golfSteps=? WHERE username=?",
-                (str(sanitized_data), username),
-            )
+            with get_db() as db:
+                db.execute(
+                    "UPDATE golfer SET golfSteps=? WHERE username=?",
+                    (str(sanitized_data), username),
+                )
 
             return Response("HTTP 200 OK", 200)
 
@@ -126,10 +132,14 @@ def login_menu():
         if not username or not password:
             return redirect(url_for("login_menu", status="error"))
 
-        user = db.execute(
-            """SELECT * FROM golfer WHERE username=? AND password=?""",
-            (username, password),
-        ).fetchone()
+        user = (
+            get_db()
+            .execute(
+                """SELECT * FROM golfer WHERE username=? AND password=?""",
+                (username, password),
+            )
+            .fetchone()
+        )
 
         if user:
             session["username"] = username
@@ -152,10 +162,11 @@ def register_menu():
         if not username or not password:
             return redirect(url_for("register_menu", status="error"))
 
-        db.execute(
-            """INSERT INTO golfer (username, password) VALUES (?,?)""",
-            (username, password),
-        )
+        with get_db() as db:
+            db.execute(
+                """INSERT INTO golfer (username, password) VALUES (?,?)""",
+                (username, password),
+            )
 
         return redirect(url_for("register_menu", status="success"))
 
@@ -168,15 +179,20 @@ def logout():
 
 
 with tempfile.NamedTemporaryFile("x", suffix=".db") as db_file:
-    db = TemporaryDB(db_file.name)
-
-    db.execute("""CREATE TABLE golfer (
+    with app.app_context():
+        db = get_db()
+        db.execute("""CREATE TABLE golfer (
     username TEXT PRIMARY KEY,
     password TEXT,
     golfSteps DEFAULT '[]'
 )""")
-    db.execute("INSERT INTO golfer (username,password) VALUES ('hacker', '1337')")
-    db.execute("INSERT INTO golfer (username,password) VALUES ('guest', 'password')")
+        db.commit()
+        db.execute("INSERT INTO golfer (username,password) VALUES ('hacker', '1337')")
+        db.commit()
+        db.execute(
+            "INSERT INTO golfer (username,password) VALUES ('guest', 'password')"
+        )
+        db.commit()
 
     app.config["SECRET_KEY"] = os.urandom(64)
     app.config["SERVER_NAME"] = "challenge.internal:80"
