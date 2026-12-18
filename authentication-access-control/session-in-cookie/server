@@ -66,7 +66,7 @@ def initialize_database():
             draft TEXT,
             reply INTEGER NOT NULL DEFAULT 0,
             revision INTEGER NOT NULL DEFAULT 1,
-            last_save,
+            first_save, last_save,
             UNIQUE (sender, draft)
         );
 
@@ -89,6 +89,11 @@ def initialize_database():
             storage_key TEXT NOT NULL UNIQUE,
             name TEXT NOT NULL,
             UNIQUE (email, file_key)
+        );
+
+        CREATE TABLE discarded_drafts (
+            owner, draft, revision, first_save,
+            PRIMARY KEY (owner, draft, revision)
         );
 
         CREATE TABLE deliveries (
@@ -379,7 +384,7 @@ def draft_changed():
 
 def get_draft(db, draft):
     return db.execute(
-        "SELECT id, revision, last_save FROM emails WHERE sender = ? AND draft = ?",
+        "SELECT id, revision, first_save, last_save FROM emails WHERE sender = ? AND draft = ?",
         (current_user(), draft),
     ).fetchone()
 
@@ -587,10 +592,26 @@ def save_draft(draft_id):
             return draft_changed()
 
         else:
+            initial_revision = 1
+
+            if not current:
+                history = db.execute(
+                    """
+                    SELECT MAX(revision) AS revision, MAX(first_save IS ?) AS retried
+                    FROM discarded_drafts WHERE owner = ? AND draft = ?
+                    """,
+                    (key, owner, draft),
+                ).fetchone()
+
+                if history["retried"]:
+                    return draft_changed()
+
+                initial_revision = (history["revision"] or 0) + 1
+
             email = db.execute(
                 """
-                INSERT INTO emails (sender, sender_addr, recipient, subject, body, draft, reply, last_save)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO emails (sender, sender_addr, recipient, subject, body, draft, reply, revision, first_save, last_save)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (sender, draft) DO UPDATE SET
                     recipient = excluded.recipient,
                     subject = excluded.subject,
@@ -608,6 +629,8 @@ def save_draft(draft_id):
                     request.form.get("body", ""),
                     draft,
                     request.form.get("reply") == "1",
+                    initial_revision,
+                    key,
                     key,
                 ),
             ).fetchone()
@@ -681,18 +704,29 @@ def delete_message(db, message_id, owner, operation):
 @app.delete("/api/drafts/<uuid:draft_id>")
 def discard_draft(draft_id):
     owner = current_user()
-    operation = f"draft:{draft_id}"
+    draft = str(draft_id)
+    operation = f"draft:{draft}"
 
     with get_db() as db:
         db.execute("BEGIN IMMEDIATE")
-        current = get_draft(db, str(draft_id))
+        current = get_draft(db, draft)
 
         if not current:
             return "", 204
 
-        if draft_revision_changed(current):
+        if draft_revision_changed(current) or (
+            "revision" not in request.form
+            and db.execute(
+                "SELECT 1 FROM discarded_drafts WHERE owner = ? AND draft = ?",
+                (owner, draft),
+            ).fetchone()
+        ):
             return draft_changed()
 
+        db.execute(
+            "INSERT INTO discarded_drafts VALUES (?, ?, ?, ?)",
+            (owner, draft, current["revision"], current["first_save"]),
+        )
         delete_message(db, current["id"], owner, operation)
 
     retry_attachment_cleanup(owner)
