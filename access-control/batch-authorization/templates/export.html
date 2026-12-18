@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+{% block title %}Export mail · Mail{% endblock %}
+{% block content %}
+    <header class="mx-auto mt-4 flex min-h-11 w-full max-w-2xl flex-none items-center justify-between gap-3 px-6 @max-md:px-4">
+        {{ wordmark() }}
+        <a href="./"
+           class="-mx-1.5 inline-flex min-h-7 items-center rounded-lg px-1.5 py-0.5 text-sm font-medium text-muted hover:text-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">Back</a>
+    </header>
+
+    <main class="flex-1 overflow-y-auto scroll-py-2">
+        <div class="mx-auto w-full max-w-2xl px-6 py-6 wrap-anywhere @max-md:px-4">
+            <h1 class="text-2xl font-bold tracking-tight">Export mail</h1>
+
+            {% set errors = get_flashed_messages() %}
+            {% if messages %}
+                <form method="post" action="./api/mail/export">
+                    <input type="hidden" name="mailbox" value="{{ username }}">
+                    <fieldset class="group min-w-0">
+                        <legend class="pt-2 text-sm/normal text-muted">Choose up to {{ limit }} messages. The ZIP file doesn't include attachments.</legend>
+
+                        {% for error in errors %}
+                            <p class="-mx-3.5 mt-4 rounded-2xl bg-danger-surface px-3.5 py-2.5 text-sm/normal text-danger group-has-checked:hidden"
+                               role="alert">{{ error }}</p>
+                        {% endfor %}
+
+                        <ul class="-mx-3.5 my-4">
+                            {% for message in messages %}
+                                <li class="border-rule not-first:border-t not-first:pt-0.5 not-last:pb-0.5 has-checked:border-transparent [&:has(:checked)+li]:border-transparent has-[>label:hover]:border-transparent [&:has(>label:hover)+li]:border-transparent motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
+                                    <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-3 hover:bg-field/55 has-checked:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
+                                        <input type="checkbox"
+                                               name="message"
+                                               value="{{ message.id }}"
+                                               class="size-4.5 flex-none cursor-pointer accent-ink outline-ink">
+                                        <span class="grid min-w-0 gap-0.5">
+                                            <span class="text-sm/normal font-medium">{{ message.subject or "(no subject)" }}</span>
+                                            <span class="text-xs/normal text-muted">{{ message.folder|capitalize }} · {% if message.outgoing %}To: {{ message.recipient }}@pwm.college{% else %}From: {{ message.sender_addr }}{% endif %}</span>
+                                        </span>
+                                    </label>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </fieldset>
+                    <button type="submit"
+                            class="min-h-11 max-w-full rounded-full bg-ink px-4 text-sm font-medium text-white hover:bg-ink/85 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">Download ZIP</button>
+                </form>
+            {% else %}
+                <p class="mt-6 grid justify-items-center gap-2.5 text-sm/normal text-muted">{{ icon('mail-open', 'size-7') }}No messages to export.</p>
+            {% endif %}
+        </div>
+    </main>
+{% endblock %}
