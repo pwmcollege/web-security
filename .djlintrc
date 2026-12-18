@@ -1,0 +1,5 @@
+{
+  "profile": "jinja",
+  "preserve_blank_lines": true,
+  "use_gitignore": true
+}

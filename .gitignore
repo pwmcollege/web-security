@@ -1,6 +1,6 @@
+*.log
+.*/
 .DS_Store
 Dockerfile
-scratchpad/
 __pycache__/
-.vscode/
-*.log
+!.github

@@ -2,6 +2,7 @@
 
 import atexit
 import sys
+from pathlib import Path
 from urllib.parse import urlparse
 
 from selenium import webdriver
@@ -12,11 +13,13 @@ from selenium.webdriver.chrome.service import Service
 if __name__ == "__main__":
     if len(sys.argv) >= 2:
         url = sys.argv[1]
+
     else:
         print("What url should I visit?")
         url = input()
 
     parsed = urlparse(url)
+
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         print("Invalid url!!!")
         sys.exit(1)
@@ -43,7 +46,7 @@ if __name__ == "__main__":
         driver.add_cookie(
             {
                 "name": "flag",
-                "value": open("/flag").read().strip(),
+                "value": Path("/flag").read_text().strip(),
                 "path": "/",
             }
         )
@@ -53,5 +56,6 @@ if __name__ == "__main__":
 
         driver.implicitly_wait(5)
         print("Victim visited the page. Check if your payload worked.")
+
     except WebDriverException:
         print(f"There was an error visiting {url}")

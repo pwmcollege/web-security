@@ -92,12 +92,15 @@ def _is_ignorable_text(node):
 
 def _document_nodes(soup):
     nodes = []
+
     for container in (soup.head, soup.body):
         if container is None:
             continue
+
         nodes.extend(
             node for node in container.contents if not _is_ignorable_text(node)
         )
+
     return nodes
 
 
@@ -108,10 +111,12 @@ def is_allowed_tag(tag):
 def extract_script(value):
     soup = BeautifulSoup(value, "html5lib")
     nodes = _document_nodes(soup)
+
     if len(nodes) != 1:
         return None
 
     tag = nodes[0]
+
     if not isinstance(tag, Tag):
         return None
 
@@ -138,7 +143,7 @@ def index():
     return render_template("index.html", msg=msg, banned=banned)
 
 
-app.secret_key = os.urandom(64)
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"
 app.run(
     "challenge.internal",

@@ -74,10 +74,11 @@ def index():
     response.headers["Content-Security-Policy"] = (
         f"style-src 'self' https://cdn.internal 'nonce-{csp_nonce}'; style-src-attr 'none'"
     )
+
     return response
 
 
-app.secret_key = os.urandom(64)
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"
 app.run(
     "challenge.internal",

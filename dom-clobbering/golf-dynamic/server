@@ -1,10 +1,10 @@
 #!/usr/bin/exec-suid -- /usr/local/bin/python -I
 
+import json
 import os
 import secrets
 import sqlite3
 import tempfile
-import json
 
 from flask import (
     Flask,
@@ -20,50 +20,44 @@ from flask import (
 app = Flask(__name__, root_path="/challenge")
 
 
-# Don't panic about this class. It simply implements a temporary database in which
+# Don't panic about this function. It simply connects to a temporary database in which
 # this application can store data. You don't need to understand its internals, just
-# that it processes SQL queries using db.execute().
-class TemporaryDB:
-    def __init__(self):
-        self.db_file = tempfile.NamedTemporaryFile("x", suffix=".db")
+# that it provides a connection for SQL queries.
+def get_db():
+    if "db" not in g:
+        g.db = sqlite3.connect(db_file.name)
+        g.db.row_factory = sqlite3.Row
 
-    def execute(self, sql, parameters=()):
-        with sqlite3.connect(self.db_file.name) as connection:
-            connection.row_factory = sqlite3.Row
-            cursor = connection.cursor()
-            result = cursor.execute(sql, parameters)
-            connection.commit()
-            return result
+    return g.db
 
 
-db = TemporaryDB()
+@app.teardown_appcontext
+def close_db(error):
+    db = g.pop("db", None)
 
-db.execute("""CREATE TABLE golfer (
-    username TEXT PRIMARY KEY,
-    password TEXT,
-    golfSteps DEFAULT '[]',
-    walls DEFAULT '{"vert":[], "horiz":[]}'
-)""")
-db.execute("INSERT INTO golfer (username,password) VALUES ('hacker', '1337')")
-db.execute("INSERT INTO golfer (username,password) VALUES ('guest', 'password')")
+    if db is not None:
+        db.close()
 
 
 @app.after_request
-def add_headers(response: Response):
+def add_headers(response):
     response.headers["Content-Security-Policy"] = (
         "default-src 'self' https://cdn.internal;"
         f"script-src 'nonce-{g.nonce}' 'strict-dynamic' https://cdn.internal;"
         "base-uri 'none';"
         "frame-ancestors 'none';"
     )
+
     return response
 
 
 @app.route("/")
 def golf_menu():
     username = None
+
     if "username" in session:
         username = session["username"]
+
     return render_template(
         "mainpage.html",
         nonce=g.nonce,
@@ -76,9 +70,11 @@ def golf_menu():
 def display_recording():
     if "username" in request.args:
         username = request.args.get("username")
-        wall_info = db.execute(
-            "SELECT walls FROM golfer WHERE username=?", (username,)
-        ).fetchone()[0]
+        wall_info = (
+            get_db()
+            .execute("SELECT walls FROM golfer WHERE username=?", (username,))
+            .fetchone()[0]
+        )
         print("wall info:", repr(wall_info))
         resp = Response(
             render_template(
@@ -92,7 +88,9 @@ def display_recording():
             username + "=" + wall_info
         )  # Hacky way to keep flask from escaping the quotes in wall_info
         resp.set_cookie("active", username)
+
         return resp
+
     else:
         return Response("No Username Provided", 404)
 
@@ -102,31 +100,49 @@ def handle_recording():
     if request.method == "GET":
         if "username" in request.args:
             username = request.args.get("username")
+
         else:
             return Response("No Username Provided", 404)
-        user_recording = db.execute(
-            "SELECT golfSteps FROM golfer WHERE username=?", (username,)
-        ).fetchone()[0]
+
+        user_recording = (
+            get_db()
+            .execute("SELECT golfSteps FROM golfer WHERE username=?", (username,))
+            .fetchone()[0]
+        )
+
         return Response(user_recording, mimetype="application/json")
+
     elif request.method == "POST":
         if "username" in session:
             username = session["username"]
+
         else:
             return Response("Not Logged In", 403)
+
         try:
             recording_data = request.json
             print(recording_data)
             # Manually reconstruct recording to minimize shenanigans
             sanitized_data = []
+
             for stroke in recording_data["strokes"]:
                 sanitized_data.append([int(stroke[0]), int(stroke[1])])
-            db.execute(
-                "UPDATE golfer SET golfSteps=?, walls=? WHERE username=?",
-                (str(sanitized_data), json.dumps(recording_data["walls"]), username),
-            )
+
+            with get_db() as db:
+                db.execute(
+                    "UPDATE golfer SET golfSteps=?, walls=? WHERE username=?",
+                    (
+                        str(sanitized_data),
+                        json.dumps(recording_data["walls"]),
+                        username,
+                    ),
+                )
+
             return Response("HTTP 200 OK", 200)
-        except Exception as e:
-            print(e)
+
+        except Exception:
+            app.logger.exception("Bad recording data")
+
             return Response("Bad Recording Data", 400)
 
 
@@ -134,18 +150,28 @@ def handle_recording():
 def login_menu():
     if request.method == "GET":
         return render_template("login.html", status=request.args.get("status"))
+
     elif request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
+
         if not username or not password:
             return redirect(url_for("login_menu", status="error"))
-        user = db.execute(
-            """SELECT * FROM golfer WHERE username=? AND password=?""",
-            (username, password),
-        ).fetchone()
+
+        user = (
+            get_db()
+            .execute(
+                """SELECT * FROM golfer WHERE username=? AND password=?""",
+                (username, password),
+            )
+            .fetchone()
+        )
+
         if user:
             session["username"] = username
+
             return redirect(url_for("golf_menu"))
+
         else:
             return redirect(url_for("login_menu", status="error"))
 
@@ -154,21 +180,27 @@ def login_menu():
 def register_menu():
     if request.method == "GET":
         return render_template("register.html", status=request.args.get("status"))
+
     elif request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
+
         if not username or not password:
             return redirect(url_for("register_menu", status="error"))
-        result = db.execute(
-            """INSERT INTO golfer (username, password) VALUES (?,?)""",
-            (username, password),
-        )
+
+        with get_db() as db:
+            db.execute(
+                """INSERT INTO golfer (username, password) VALUES (?,?)""",
+                (username, password),
+            )
+
         return redirect(url_for("register_menu", status="success"))
 
 
 @app.route("/logout")
 def logout():
     session.clear()
+
     return redirect("/login")
 
 
@@ -177,6 +209,23 @@ def gen_nonce():
     g.nonce = secrets.token_urlsafe()
 
 
-app.secret_key = os.urandom(8)
-app.config["SERVER_NAME"] = "challenge.internal:80"
-app.run("challenge.internal", 80)
+with tempfile.NamedTemporaryFile("x", suffix=".db") as db_file:
+    with app.app_context():
+        db = get_db()
+        db.execute("""CREATE TABLE golfer (
+    username TEXT PRIMARY KEY,
+    password TEXT,
+    golfSteps DEFAULT '[]',
+    walls DEFAULT '{"vert":[], "horiz":[]}'
+)""")
+        db.commit()
+        db.execute("INSERT INTO golfer (username,password) VALUES ('hacker', '1337')")
+        db.commit()
+        db.execute(
+            "INSERT INTO golfer (username,password) VALUES ('guest', 'password')"
+        )
+        db.commit()
+
+    app.config["SECRET_KEY"] = os.urandom(64)
+    app.config["SERVER_NAME"] = "challenge.internal:80"
+    app.run("challenge.internal", 80)

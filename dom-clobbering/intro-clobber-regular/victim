@@ -3,6 +3,7 @@
 import atexit
 import sys
 import time
+from pathlib import Path
 from urllib.parse import quote_plus
 
 from selenium import webdriver
@@ -20,12 +21,13 @@ atexit.register(browser.quit)
 
 if len(sys.argv) >= 2:
     message = sys.argv[1]
+
 else:
     print("What message should I see?")
     message = input()
 
 challenge_url = "http://challenge.internal:80/"
-flag = open("/flag").read().strip()
+flag = Path("/flag").read_text().strip()
 
 print(f"Visiting {challenge_url}")
 browser.get(challenge_url)

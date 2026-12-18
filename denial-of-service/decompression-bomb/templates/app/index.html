@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en"
+      class="scheme-light bg-white font-sans text-ink antialiased">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="csrf-token" content="{{ csrf_token }}" />
+        <meta name="description"
+              content="Open ZIP and TAR archives and download the files inside." />
+        <title>Unarchive</title>
+        {% set max_upload = config.MAX_CONTENT_LENGTH %}
+        {% set internal_host = 'app.internal' if max_upload else 'challenge.internal' %}
+        {% set asset_base = 'https://cdn.internal/' if request.host.split(':', 1)[0] | lower == internal_host else './assets/' %}
+        <link rel="icon" href="data:," />
+        <link rel="stylesheet" href="{{ asset_base }}fonts/geist.css" />
+        <script src="{{ asset_base }}tailwind/tailwind.min.js"></script>
+        <style type="text/tailwindcss">{% include "app/theme.css" if max_upload else "theme.css" %}</style>
+        <script src="{{ asset_base }}lucide/lucide.min.js" defer></script>
+        <script src="{{ asset_base }}motion/motion.min.js" defer></script>
+        <script src="{{ './static/app/app.js' if max_upload else './static/app.js' }}"
+                defer></script>
+    </head>
+    <body class="@container flex min-h-dvh flex-col">
+        <p id="status-message"
+           class="sr-only fixed start-1 top-1"
+           aria-live="polite"
+           aria-atomic="true"></p>
+        <a class="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-2 focus:z-10 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+           href="#main">Skip to content</a>
+
+        <header class="mx-auto mt-4 flex min-h-11 w-full max-w-2xl flex-none items-center justify-between gap-3 px-6 @max-md:px-4">
+            <a class="-mx-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xl leading-none font-extrabold tracking-tight hover:text-ink/75 focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+               href="./"
+               aria-label="Unarchive home">
+                Unarchive<span class="brand-dot size-1 rounded-full bg-muted/50" aria-hidden="true"></span>
+            </a>
+        </header>
+
+        <main id="main"
+              class="mx-auto flex w-full max-w-2xl flex-1 flex-col px-6 pb-8 focus-visible:outline-none @max-md:px-4"
+              tabindex="-1">
+            <section id="upload-view"
+                     class="my-auto w-full py-8"
+                     aria-labelledby="upload-title">
+                <form id="archive-form">
+                    <input id="archive-input"
+                           type="file"
+                           accept="{{ archive_extensions }}"
+                           data-max-upload="{{ max_upload or '' }}"
+                           hidden />
+                    <div id="drop-zone"
+                         class="group grid grid-cols-1 gap-5 rounded-3xl border border-dashed border-muted/75 px-8 py-12 data-has-file:gap-17 data-has-file:border-solid data-has-file:bg-field/40 data-has-file:py-6 data-dragging:border-solid data-dragging:border-ink data-dragging:bg-field @max-md:px-4 @max-md:py-8 @max-md:data-has-file:gap-13 @max-md:data-has-file:py-4 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
+                        <div class="grid min-w-0 grid-cols-1 gap-2">
+                            <h1 id="upload-title"
+                                class="grid grid-cols-1 items-center text-xl/tight font-semibold tracking-tight">
+                                <span class="col-start-1 row-start-1 text-center wrap-anywhere group-data-has-file:invisible">Drop an archive here</span>
+                                <span id="selected-name"
+                                      class="invisible col-start-1 row-start-1 min-w-0 truncate text-start group-data-has-file:visible"
+                                      dir="auto"></span>
+                            </h1>
+                            <div class="grid grid-cols-1 items-center text-sm/normal text-muted">
+                                <p id="file-limit"
+                                   class="col-start-1 row-start-1 text-center group-data-has-file:invisible">
+                                    ZIP or TAR{% if max_upload %} · Up to {{ '{:g}'.format(max_upload / 1000000) }} MB{% endif %}
+                                </p>
+                                <p id="selected-size"
+                                   class="invisible col-start-1 row-start-1 truncate text-start tabular-nums group-data-has-file:visible">
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1">
+                            <div id="browse-actions"
+                                 class="col-start-1 row-start-1 flex items-center justify-center group-data-has-file:invisible">
+                                <button id="browse-button"
+                                        class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-ink px-4 py-2 text-sm/normal font-medium text-white contrast-more:border-current forced-colors:border-current enabled:hover:bg-ink/85 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                        type="button"
+                                        aria-describedby="file-limit">
+                                    <i id="browse-icon"
+                                       class="size-4 shrink-0"
+                                       data-lucide="upload"
+                                       aria-hidden="true"></i>
+                                    <span id="browse-label" class="wrap-anywhere">Choose file</span>
+                                </button>
+                            </div>
+                            <div id="selected-actions"
+                                 class="invisible col-start-1 row-start-1 flex min-w-0 flex-wrap items-center gap-2 group-data-has-file:visible"
+                                 inert>
+                                <button id="change-button"
+                                        class="-ms-1.5 min-h-11 max-w-full rounded-lg px-1.5 py-0.5 text-sm/normal font-medium wrap-anywhere text-muted enabled:hover:text-ink focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                        type="button">Change file</button>
+                                <button id="remove-button"
+                                        class="min-h-11 max-w-full rounded-lg px-1.5 py-0.5 text-sm/normal font-medium wrap-anywhere text-danger outline-danger enabled:hover:text-danger/85 focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                        type="button">Remove file</button>
+                                <button id="extract-button"
+                                        class="ms-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-ink px-4 py-2 text-sm/normal font-medium text-white contrast-more:border-current forced-colors:border-current hover:bg-ink/85 aria-disabled:cursor-wait aria-disabled:opacity-65 aria-disabled:hover:bg-ink @max-md:ms-0 @max-md:w-full motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                        type="submit">
+                                    <span id="extract-label" class="wrap-anywhere">Extract files</span>
+                                    <i id="extract-arrow"
+                                       class="size-4 shrink-0"
+                                       data-lucide="arrow-right"
+                                       aria-hidden="true"></i>
+                                    <i id="extract-spinner"
+                                       class="size-4 shrink-0 motion-safe:animate-spin"
+                                       data-lucide="loader-circle"
+                                       aria-hidden="true"
+                                       hidden></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+                <p id="upload-error"
+                   class="rounded-2xl bg-danger-surface text-sm/normal wrap-anywhere text-danger not-empty:mt-3 not-empty:px-3.5 not-empty:py-2.5"
+                   role="alert"></p>
+                <noscript>
+                    <p class="mt-3 rounded-2xl bg-danger-surface px-3.5 py-2.5 text-sm/normal text-danger">Enable JavaScript to open an archive.</p>
+                </noscript>
+            </section>
+
+            <section id="results-view"
+                     class="mt-8 w-full"
+                     aria-labelledby="results-title"
+                     hidden>
+                <div class="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pe-3.5">
+                    <div class="min-w-0 flex-1 basis-64">
+                        <h1 id="results-title"
+                            class="rounded-lg text-xl/normal font-semibold tracking-tight wrap-anywhere aria-[current=page]:px-1.5 aria-[current=page]:py-0.5 aria-[current=page]:text-sm/normal aria-[current=page]:tracking-normal aria-[current=page]:whitespace-nowrap aria-[current=page]:focus-visible:-outline-offset-2"
+                            dir="auto"
+                            tabindex="-1">
+                            <span id="results-name" class="inline-block data-title-ghosted:opacity-0"></span>
+                        </h1>
+                        <nav id="folder-location"
+                             class="-ms-1.5 overflow-x-auto overscroll-x-contain"
+                             aria-label="Folder location"
+                             hidden>
+                            <ol id="folder-breadcrumbs"
+                                class="flex min-w-max list-none items-center gap-x-0.5"
+                                role="list">
+                            </ol>
+                        </nav>
+                        <p id="results-summary"
+                           class="mt-1 text-sm/normal text-muted tabular-nums"></p>
+                    </div>
+                    <button id="reset-button"
+                            class="ms-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-field px-4 py-2 text-sm/normal font-medium contrast-more:border-current forced-colors:border-current hover:bg-edge aria-disabled:cursor-wait aria-disabled:opacity-65 aria-disabled:hover:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                            type="button">
+                        <i class="size-4 shrink-0" data-lucide="upload" aria-hidden="true"></i>
+                        <span id="reset-label" class="wrap-anywhere">Upload another</span>
+                    </button>
+                </div>
+
+                <p id="results-error"
+                   class="rounded-2xl bg-danger-surface text-sm/normal wrap-anywhere text-danger not-empty:mb-4 not-empty:px-3.5 not-empty:py-2.5"
+                   role="alert"></p>
+
+                <div id="file-list">
+                    <div class="flex items-center gap-3 px-3.5 py-2 text-sm/normal text-muted"
+                         aria-hidden="true">
+                        <span class="min-w-0 flex-1 ps-7 @max-3xs:ps-0">Name</span>
+                        <span class="w-20 shrink-0 text-end @max-sm:hidden">Size</span>
+                        <span class="w-11 shrink-0"></span>
+                    </div>
+                    <ul id="file-rows"
+                        class="entry-list list-none"
+                        aria-label="Extracted files"
+                        role="list">
+                    </ul>
+                </div>
+
+                <p id="empty-archive"
+                   class="flex items-start gap-2.5 rounded-2xl bg-field/55 px-3.5 py-2.5 text-base/5 font-semibold"
+                   hidden>
+                    <i class="size-5 shrink-0 text-muted"
+                       data-lucide="archive"
+                       aria-hidden="true"></i>
+                    <span>This archive is empty.</span>
+                </p>
+            </section>
+        </main>
+
+        <div id="title-motion-layer"
+             class="pointer-events-none fixed inset-0 z-10 overflow-hidden"
+             aria-hidden="true"
+             inert
+             hidden>
+            <div class="absolute top-0 left-0 origin-top-left"></div>
+            <div class="absolute top-0 left-0 origin-top-left"></div>
+        </div>
+
+        <template id="breadcrumb-separator-template">
+            <i class="size-4 shrink-0 text-muted/75"
+               data-lucide="chevron-right"
+               aria-hidden="true"></i>
+        </template>
+
+        <template id="breadcrumb-button-template">
+            <button class="inline-flex min-h-11 shrink-0 items-center rounded-lg px-1.5 py-0.5 text-start text-sm/normal font-medium whitespace-nowrap text-muted hover:text-ink focus-visible:-outline-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                    type="button"
+                    dir="auto">
+                <span class="inline-block data-title-ghosted:opacity-0"></span>
+            </button>
+        </template>
+
+        <template id="file-row-template">
+            <li class="border-rule not-first:border-t contrast-more:border-muted/75">
+                <div class="flex min-h-11 items-center gap-3 rounded-2xl px-3.5 py-3 hover:bg-field/55 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
+                    <div class="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1 @max-sm:flex-wrap">
+                        <div class="flex min-w-0 flex-1 items-center gap-2">
+                            <i class="size-5 shrink-0 text-muted @max-3xs:hidden"
+                               data-lucide="file"
+                               aria-hidden="true"></i>
+                            <span class="min-w-0 truncate text-sm/normal" data-file-path dir="auto"></span>
+                        </div>
+                        <span class="w-20 shrink-0 text-end text-sm/normal wrap-anywhere text-muted tabular-nums @max-sm:w-full @max-sm:ps-7 @max-sm:text-start @max-3xs:ps-0"
+                              data-file-size></span>
+                    </div>
+                    <a class="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink focus-visible:-outline-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                       data-download>
+                        <span class="icon-disc grid size-9 place-items-center rounded-full border border-transparent">
+                            <i class="size-4.5" data-lucide="download" aria-hidden="true"></i>
+                        </span>
+                    </a>
+                </div>
+            </li>
+        </template>
+
+        <template id="folder-row-template">
+            <li class="border-rule not-first:border-t contrast-more:border-muted/75">
+                <button class="flex min-h-11 w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-start hover:bg-field/55 focus-visible:-outline-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                        type="button"
+                        data-folder-row>
+                    <span class="flex min-w-0 flex-1 items-center gap-2">
+                        <i class="size-5 shrink-0 text-muted @max-3xs:hidden"
+                           data-lucide="folder"
+                           aria-hidden="true"></i>
+                        <span class="min-w-0 truncate text-sm/normal" data-file-path dir="auto"></span>
+                    </span>
+                    <span class="grid size-11 shrink-0 place-items-center">
+                        <i class="size-4 text-muted"
+                           data-lucide="chevron-right"
+                           aria-hidden="true"></i>
+                    </span>
+                </button>
+            </li>
+        </template>
+    </body>
+</html>

@@ -30,6 +30,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 try:
     from compression import zstd
+
 except ImportError:
     zstd = None
 
@@ -52,20 +53,6 @@ TAR_FORMATS = {
 }
 
 app = Flask(__name__)
-app.config.update(
-    SECRET_KEY=secrets.token_bytes(32),
-    MAX_CONTENT_LENGTH=MAX_UPLOAD,
-    SESSION_COOKIE_NAME="unpack_session",
-    SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE="Strict",
-)
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1)
-
-root = Path(tempfile.mkdtemp(prefix=""))
-archives = {}
-app.extensions["archive_root"] = root
-app.extensions["archives"] = archives
-atexit.register(shutil.rmtree, root, ignore_errors=True)
 
 
 def validate_entries(entries, kind):
@@ -227,6 +214,7 @@ def decompress_tar(payload, compression):
                 source, options={zstd.DecompressionParameter.window_log_max: 25}
             ) as stream:
                 return stream.read()
+
         except zstd.ZstdError as error:
             raise tarfile.ReadError("Invalid Zstandard stream") from error
 
@@ -235,6 +223,7 @@ def decompress_tar(payload, compression):
     try:
         with open_compressed(source) as stream:
             return stream.read()
+
     except OSError as error:
         raise tarfile.ReadError("Invalid compressed TAR") from error
 
@@ -274,6 +263,7 @@ def extract_archive(root, archives, payload, name, owner, tar_format=None):
                     if not is_directory:
                         with archive.extractfile(entry) as source:
                             files.append(save_file(directory, path, source))
+
         else:
             with zipfile.ZipFile(io.BytesIO(payload)) as archive:
                 entries = validate_entries(zip_entries(archive), "ZIP")
@@ -308,6 +298,7 @@ def extract_archive(root, archives, payload, name, owner, tar_format=None):
         archives[archive_id] = record
 
         return record
+
     except Exception:
         shutil.rmtree(directory, ignore_errors=True)
 
@@ -331,6 +322,7 @@ def protect_requests():
         if origin:
             try:
                 parsed = urlsplit(origin)
+
             except ValueError:
                 abort(403)
 
@@ -405,7 +397,7 @@ def index():
     )
 
     return render_template(
-        "unarchive.html",
+        "app/index.html",
         csrf_token=session["csrf"],
         archive_extensions=",".join((".zip", *extensions)),
     )
@@ -457,6 +449,7 @@ def extract():
         archive = extract_archive(
             root, archives, payload, name[:255], session["owner"], tar_format
         )
+
     except (
         zipfile.BadZipFile,
         zipfile.LargeZipFile,
@@ -475,6 +468,7 @@ def extract():
             jsonify(error=f"This {kind} is damaged or uses an unsupported format."),
             400,
         )
+
     except OSError:
         return (
             jsonify(
@@ -523,6 +517,7 @@ def download(archive_id, file_id):
             archive["directory"] / file["id"],
             os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
         )
+
     except OSError:
         abort(404)
 
@@ -552,5 +547,18 @@ def clear(archive_id):
 
     return "", 204
 
+
+root = Path(tempfile.mkdtemp(prefix=""))
+archives = {}
+
+atexit.register(shutil.rmtree, root, ignore_errors=True)
+
+app.config["SECRET_KEY"] = secrets.token_bytes(32)
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Strict"
+app.extensions["archive_root"] = root
+app.extensions["archives"] = archives
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1)
 
 application = app

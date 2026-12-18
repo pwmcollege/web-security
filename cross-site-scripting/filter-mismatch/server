@@ -3,7 +3,7 @@
 import os
 import re
 
-from bs4 import BeautifulSoup, NavigableString, Tag
+from bs4 import BeautifulSoup, NavigableString
 from flask import Flask, render_template, request
 
 app = Flask(__name__, root_path="/challenge")
@@ -15,12 +15,15 @@ def _is_ignorable_text(node):
 
 def _document_nodes(soup):
     nodes = []
+
     for container in (soup.head, soup.body):
         if container is None:
             continue
+
         nodes.extend(
             node for node in container.contents if not _is_ignorable_text(node)
         )
+
     return nodes
 
 
@@ -31,7 +34,8 @@ def _decode_js_escapes(text):
     def repl(match):
         try:
             return chr(int(match.group(1) or match.group(2), 16))
-        except (ValueError, OverflowError):
+
+        except ValueError, OverflowError:
             return match.group(0)
 
     return _JS_ESCAPE.sub(repl, text)
@@ -46,6 +50,7 @@ def extract_text(value):
         return None
 
     node = nodes[0]
+
     if not isinstance(node, NavigableString):
         return None
 
@@ -61,7 +66,7 @@ def index():
     return render_template("index.html", msg=text, banned=banned)
 
 
-app.secret_key = os.urandom(64)
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"
 app.run(
     "challenge.internal",

@@ -5,7 +5,6 @@ from pathlib import Path
 from flask import Flask, render_template, request
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 4096
 
 
 def load_entries():
@@ -64,6 +63,7 @@ def load_entries():
 def search_words(query):
     try:
         pattern = re.compile(query, re.IGNORECASE)
+
     except (re.error, OverflowError, RecursionError) as error:
         raise ValueError("Invalid regex.") from error
 
@@ -83,7 +83,7 @@ words = list(entries)
 
 @app.get("/")
 def index():
-    return render_template("dictionary.html")
+    return render_template("app/index.html")
 
 
 @app.get("/health")
@@ -106,6 +106,7 @@ def lookup():
 
     try:
         matches = search_words(query) if query else words
+
     except ValueError as error:
         return {"error": str(error)}, 400
 
@@ -119,4 +120,5 @@ def lookup():
     }
 
 
+app.config["MAX_CONTENT_LENGTH"] = 4096
 application = app

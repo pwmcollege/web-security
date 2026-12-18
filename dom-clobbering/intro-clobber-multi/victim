@@ -1,8 +1,8 @@
 #!/usr/bin/exec-suid --real -- /usr/local/bin/python -I
 
 import atexit
-import os
 import sys
+from pathlib import Path
 from urllib.parse import urlparse
 
 from selenium import webdriver
@@ -26,6 +26,7 @@ atexit.register(browser.quit)
 
 if len(sys.argv) >= 2:
     challenge_url = sys.argv[1]
+
 else:
     print("What site should I visit?")
     challenge_url = input()
@@ -36,6 +37,7 @@ if urlparse(challenge_url).scheme not in ("http", "https"):
 
 print(f"Visiting {challenge_url}")
 browser.get(challenge_url)
+
 try:
     tetration_button = WebDriverWait(browser, 5).until(
         EC.presence_of_element_located((By.ID, "check-tetration"))
@@ -48,18 +50,21 @@ try:
     url = browser.current_url
     parsed_url = urlparse(url)
     tetration_button.click()  # Verify that we're still on the same page
-    if (
-        parsed_url.netloc == "challenge.internal"
-    ):  # Make sure that we are on the site hosted by /challenge/server
+
+    # Make sure that we are on the site hosted by /challenge/server
+    if parsed_url.netloc == "challenge.internal":
         if alert_content == "SUCCESS":
             print("Wow! So that's how tetration works!")
-            print(open("/flag").read())
+            print(Path("/flag").read_text())
+
         else:
             print("Idk doesn't seem correct")
+
     else:
         print("???")
         print("DEBUG:", parsed_url)
         # os.unlink("/flag")
+
 except StaleElementReferenceException:
     print("?!?!")
     # os.unlink("/flag")

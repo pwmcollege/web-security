@@ -2,6 +2,7 @@
 
 import atexit
 import sys
+from pathlib import Path
 from urllib.parse import urlparse
 
 from selenium import webdriver
@@ -14,11 +15,13 @@ from selenium.webdriver.support.wait import WebDriverWait
 if __name__ == "__main__":
     if len(sys.argv) >= 2:
         url = sys.argv[1]
+
     else:
         print("What url should I visit?")
         url = input()
 
     parsed = urlparse(url)
+
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         print("Invalid url!!!")
         sys.exit(1)
@@ -44,9 +47,12 @@ if __name__ == "__main__":
         driver.get(url)
 
         WebDriverWait(driver, 1).until(EC.alert_is_present())
+
     except WebDriverException:
         print(f"There was an error visiting {url}")
+
     except TimeoutException:
         print("Failure: JavaScript alert did not trigger...")
+
     else:
-        print(f"You win! Here is your flag: {open('/flag').read().strip()}")
+        print(f"You win! Here is your flag: {Path('/flag').read_text().strip()}")

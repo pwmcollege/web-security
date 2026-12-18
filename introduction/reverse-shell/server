@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/local/bin/python -I
 
 import os
 import signal
@@ -13,6 +13,7 @@ while True:
 
     try:
         s.connect(("127.0.0.1", 1337))
+
     except OSError:
         s.close()
         time.sleep(1)

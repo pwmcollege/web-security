@@ -6,6 +6,7 @@ import ctypes.util
 import os
 import sys
 import time
+from pathlib import Path
 from urllib.parse import urlparse
 
 from selenium import webdriver
@@ -27,11 +28,13 @@ with open(f"/var/run/netns/{NETNS}") as ns:
 if __name__ == "__main__":
     if len(sys.argv) >= 2:
         url = sys.argv[1]
+
     else:
         print("What url should I visit?")
         url = input()
 
     parsed = urlparse(url)
+
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         print("Invalid url!!!")
         sys.exit(1)
@@ -58,7 +61,7 @@ if __name__ == "__main__":
         driver.add_cookie(
             {
                 "name": "flag",
-                "value": open("/flag").read().strip(),
+                "value": Path("/flag").read_text().strip(),
                 "path": "/",
             }
         )
@@ -68,5 +71,6 @@ if __name__ == "__main__":
 
         time.sleep(2)
         print("Done. Check the server log.")
+
     except WebDriverException:
         print(f"There was an error visiting {url}")

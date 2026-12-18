@@ -275,9 +275,11 @@ BLOCKLIST = [
     (r"print\s*[\(`]", re.IGNORECASE),
     (r"navigation", re.IGNORECASE),
     (
-        r"j[\x00-\x20]*a[\x00-\x20]*v[\x00-\x20]*a[\x00-\x20]*s"
-        r"[\x00-\x20]*c[\x00-\x20]*r[\x00-\x20]*i[\x00-\x20]*p"
-        r"[\x00-\x20]*t[\x00-\x20]*:",
+        (
+            r"j[\x00-\x20]*a[\x00-\x20]*v[\x00-\x20]*a[\x00-\x20]*s"
+            r"[\x00-\x20]*c[\x00-\x20]*r[\x00-\x20]*i[\x00-\x20]*p"
+            r"[\x00-\x20]*t[\x00-\x20]*:"
+        ),
         re.IGNORECASE,
     ),
     (r"import", re.IGNORECASE),
@@ -297,13 +299,15 @@ def _decode_js_escapes(value):
     def codepoint(match):
         try:
             return chr(int(match.group(1), 16))
-        except (ValueError, OverflowError):
+
+        except ValueError, OverflowError:
             return match.group(0)
 
     def octal(match):
         try:
             return chr(int(match.group(1), 8))
-        except (ValueError, OverflowError):
+
+        except ValueError, OverflowError:
             return match.group(0)
 
     def simple(match):
@@ -327,10 +331,12 @@ def _decode_js_escapes(value):
 
 def _normalize(value):
     previous = None
+
     while value != previous:
         previous = value
         value = unquote(unescape(value)).replace("\x00", "")
         value = _decode_js_escapes(value)
+
     return value
 
 
@@ -359,10 +365,11 @@ def index():
     response.headers["Content-Security-Policy"] = (
         f"style-src 'self' https://cdn.internal 'nonce-{csp_nonce}'; style-src-attr 'none'"
     )
+
     return response
 
 
-app.secret_key = os.urandom(64)
+app.config["SECRET_KEY"] = os.urandom(64)
 app.config["SERVER_NAME"] = "challenge.internal"
 app.run(
     "challenge.internal",

@@ -4,6 +4,7 @@ import atexit
 import os
 import re
 import sys
+from pathlib import Path
 from urllib.parse import urlparse
 
 from selenium import webdriver
@@ -31,6 +32,7 @@ atexit.register(browser.quit)
 
 if len(sys.argv) >= 2:
     challenge_url = sys.argv[1]
+
 else:
     print("What site should I visit?")
     challenge_url = input()
@@ -41,6 +43,7 @@ if urlparse(challenge_url).scheme not in ("http", "https"):
 
 print(f"Visiting {challenge_url}")
 browser.get(challenge_url)
+
 try:
     replay_button = WebDriverWait(browser, 5).until(
         EC.presence_of_element_located((By.ID, "start-replay"))
@@ -53,24 +56,28 @@ try:
     url = browser.current_url
     parsed_url = urlparse(url)
     replay_button.click()
-    if (
-        parsed_url.netloc == "challenge.internal" and parsed_url.path == "/share"
-    ):  # Make sure that we are on the site hosted by /challenge/server
+
+    # Make sure that we are on the site hosted by /challenge/server
+    if parsed_url.netloc == "challenge.internal" and parsed_url.path == "/share":
         stroke_match = re.search(r"\n(\d+) stroke", alert_content)
-        stroke_count = int(
-            stroke_match.group(1)
-        )  # Determine how many strokes it took for the user to win
+        # Determine how many strokes it took for the user to win
+        stroke_count = int(stroke_match.group(1))
+
         if stroke_count <= 1:
             print("Congrats on your golf game! Here is your flag:")
-            print(open("/flag").read())
+            print(Path("/flag").read_text())
+
         else:
             print("Too many strokes, I believe in you!")
+
     else:
         print("???")
         print("DEBUG:", parsed_url)
         # os.unlink("/flag")
+
 except TimeoutException:
     print("Did not score in time?")
+
 except StaleElementReferenceException:
     print("?!?!")
     # os.unlink("/flag")

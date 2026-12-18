@@ -3,6 +3,7 @@
 import atexit
 import sys
 import time
+from pathlib import Path
 
 from selenium import webdriver
 from selenium.common.exceptions import WebDriverException
@@ -27,7 +28,9 @@ if __name__ == "__main__":
         print("Logging in as admin...")
         driver.get("https://challenge.internal/login")
         driver.find_element(By.NAME, "username").send_keys("admin")
-        driver.find_element(By.NAME, "password").send_keys(open("/flag").read().strip())
+        driver.find_element(By.NAME, "password").send_keys(
+            Path("/flag").read_text().strip()
+        )
         driver.find_element(By.CSS_SELECTOR, "button[type='submit']").click()
 
         print("Reviewing posts...")
@@ -35,6 +38,7 @@ if __name__ == "__main__":
 
         time.sleep(2)
         print("Admin reviewed the feed. Check if your payload worked.")
+
     except WebDriverException:
         print("There was an error reviewing posts.")
         sys.exit(1)
