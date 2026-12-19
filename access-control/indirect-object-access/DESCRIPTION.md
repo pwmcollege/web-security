@@ -1,6 +1,3 @@
-When you forward a message, Mail can prepare a copy of the original for a new
-recipient. That gives Mail two decisions to make: may you send a new message,
-and may you include the contents of this particular original?
+It's still Tuesday, and while your professor has made sure you can't see your final exam grade, you can see your overall average for the course, which went up three points on Monday afternoon. Congratulations!
 
-Permission to send mail is common to everyone with an account. Permission to
-use the original depends on which message you chose.
+If you know how much the final counts toward your grade and you remember what your average was on Sunday, you can do a little arithmetic of your own. By including an unreleased score in a calculation you *are* allowed to see, the developer has given you *indirect access* to that score.

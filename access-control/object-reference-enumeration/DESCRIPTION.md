@@ -1,6 +1,5 @@
-Mail can assign each attachment a random identifier instead of a consecutive
-number. That changes how easy it is to predict the next identifier, but it
-doesn't change who should be able to read the file.
+Your friend catches on and starts picking order numbers at random, so this time you get order number `583`, followed a week later by `021`. So much for estimating sales!
 
-Imagine that a project team keeps a list of attachment references. If someone
-leaves the team, should keeping that list let them keep reading the files?
+There's something curious about that second order number, though. Why bother putting a zero in front of `21`?
+
+If your friend has set aside three digits for an order number, there are only a thousand possibilities, from `000` through `999`. You could list every one of them without having the slightest idea which one your friend will pick next. We call this process *enumeration*.

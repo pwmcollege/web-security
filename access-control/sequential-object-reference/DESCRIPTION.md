@@ -1,6 +1,5 @@
-Two attachments can have the same filename, even in the same mailbox. Giving
-each upload a number lets Mail distinguish one copy of `report.pdf` from
-another.
+On opening day, you buy a shirt from a friend's new online store and get order number `4`, but when you go back for another shirt a week later, you're only up to order number `7`. You might want to buy a few more shirts.
 
-That number identifies a file, but it doesn't identify its readers. What
-connects an attachment to the people who are allowed to download it?
+How'd you figure out how business was going when your friend never showed you the sales figures?
+
+You're betting that the store uses *sequential identifiers*, assigning each order the next number in line as it comes in. If you're right, you know exactly how many orders your friend received between your two purchases, and you even know their order numbers.

@@ -1,8 +1,7 @@
-Knowing who sent you a message doesn't give you permission to read the rest of
-that person's mail. Mail needs to know both who signed in and which messages
-that account is allowed to read.
+You only have three emails in your inbox, but when you click on the second one, your browser asks the server for message number `731`. Where'd that number come from?
 
-An *object reference* tells the application which resource you mean. It doesn't
-say whether that resource belongs to you. When a server uses the reference
-without checking your access, that's an *insecure direct object reference*
-(IDOR).
+Suppose the server keeps everyone's email in the same database and assigns each message a number as it arrives. In that case, your second email could easily have been the 731st to arrive at the server. We call `731` a *direct object reference* because it points straight to the record for that message in the database.
+
+When the server put together your inbox, it checked which messages you were allowed to read, so it might seem silly to repeat that check a moment later when you ask for one of the three messages it just showed you.
+
+The problem is, you can only *click on* those three messages, but you can *ask for* any message you like. If the server takes the message number you give it and returns the email without checking whether you're allowed to read it, you've found an *insecure direct object reference* (IDOR).
