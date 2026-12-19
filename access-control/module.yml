@@ -43,8 +43,9 @@ resources:
   - id: parent-child-authorization
     name: Parental Controls
     type: challenge
-  - type: header
-    content: Authorization Lifecycle
   - id: identity-recycling
     name: "Re: Incarnation"
+    type: challenge
+  - id: permission-invalidation
+    name: "Re: Possession"
     type: challenge
