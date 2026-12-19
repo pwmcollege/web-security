@@ -3,6 +3,7 @@
 import fcntl
 import json
 import os
+import secrets
 import shutil
 import sqlite3
 import tempfile
@@ -131,7 +132,7 @@ def initialize_database():
         flag = flag_file.read_text().strip()
 
     with db:
-        create_account(db, "admin", os.urandom(16).hex())
+        create_account(db, "admin", secrets.token_hex(64))
         create_account(db, "hacker", "1337")
         send_system_message(
             db,
