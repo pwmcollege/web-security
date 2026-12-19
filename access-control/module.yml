@@ -15,15 +15,9 @@ resources:
   - id: url-session
     name: To Whom It May Concern
     type: challenge
-    transfer:
-      module: authentication-access-control
-      challenge: session-in-url
   - id: cookie-session
     name: Bring Your Own Cookie
     type: challenge
-    transfer:
-      module: authentication-access-control
-      challenge: session-in-cookie
   - type: header
     content: Insecure Direct Object References
   - id: direct-object-reference
