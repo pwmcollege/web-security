@@ -223,9 +223,14 @@ on white. An identifiable icon need not have a prominent border too.
 - Use `:focus-visible` with a solid two-unit ink outline (`outline-solid
   outline-2 outline-ink`). Offset by `2` for controls, `0` for padded links,
   `-2` in scrolling lists and popovers. Embedded buttons need their own focus
-  indicator. `[data-pointer]` may suppress a pointer-induced input/textarea ring,
-  not the focused ink border or keyboard indicator. In forced colors give tonal
-  circular triggers a `ButtonText` border.
+  indicator. In forced colors give tonal circular triggers a `ButtonText` border.
+
+- Clicks and taps must not show the keyboard focus outline, including when a
+  script moves focus. Keep actual focus, the caret, and the focused field border.
+  Typing or moving the caret in a pointer-focused field must not bring the
+  outline back. Restore it on keyboard navigation, including Tab and Shift+Tab.
+  Use `[data-pointer]` where `:focus-visible` alone cannot distinguish these
+  cases. Never blur a control or suppress keyboard focus to hide a ring.
 
 - Measure contrast after opacity and compositing: **4.5:1** for ordinary text;
   **3:1** for large text and essential non-text cues. Decorative rules are exempt.
@@ -318,8 +323,10 @@ outcomes, distinguish absent components from checks you could not run.
 
 - **Focus:** Open a row by keyboard in single-pane view and go Back. Verify the
   detail heading and then the originating row receive focus. Open and dismiss
-  search or a dialog; check focus return and draft handling. Compare pointer
-  borders with keyboard outlines, including destructive actions.
+  search or a dialog; check focus return and draft handling. Click or tap a
+  field, type, and move the caret. Verify the focused border without an extra
+  outline. Tab away and Shift+Tab back; check both keyboard outlines. Compare
+  pointer and keyboard activation of dialogs and destructive actions too.
 
 - **Preferences:** Measure necessary control boundaries on actual backgrounds.
   Check indicators in forced colors. Repeat transitions with reduced motion:

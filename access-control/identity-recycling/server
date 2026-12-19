@@ -1,0 +1,1058 @@
+#!/usr/local/bin/python -I
+
+import fcntl
+import json
+import os
+import shutil
+import sqlite3
+import tempfile
+import time
+from contextlib import ExitStack, closing
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from uuid import UUID, uuid4
+
+from flask import (
+    Flask,
+    abort,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    session,
+)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+app = Flask(__name__)
+
+
+def get_db():
+    if "db" not in g:
+        g.db = sqlite3.connect(db_file.name)
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
+
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(error):
+    db = g.pop("db", None)
+
+    if db is not None:
+        db.close()
+
+
+def initialize_database():
+    db = get_db()
+    db.executescript("""
+        PRAGMA journal_mode = WAL;
+
+        CREATE TABLE mailboxes (
+            name TEXT PRIMARY KEY COLLATE NOCASE
+        );
+
+        CREATE TABLE users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE COLLATE NOCASE REFERENCES mailboxes,
+            password TEXT NOT NULL
+        );
+
+        CREATE TABLE emails (
+            id INTEGER PRIMARY KEY,
+            sender, sender_addr, recipient, subject, body,
+            draft TEXT,
+            reply INTEGER NOT NULL DEFAULT 0,
+            revision INTEGER NOT NULL DEFAULT 1,
+            first_save, last_save,
+            UNIQUE (sender, draft)
+        );
+
+        CREATE TABLE copies (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email INTEGER NOT NULL REFERENCES emails ON DELETE CASCADE,
+            owner TEXT NOT NULL COLLATE NOCASE REFERENCES mailboxes,
+            folder TEXT NOT NULL,
+            is_read INTEGER NOT NULL,
+            outgoing INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE INDEX copies_owner ON copies (owner, folder);
+        CREATE INDEX copies_email ON copies (email);
+
+        CREATE TABLE attachments (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email INTEGER NOT NULL REFERENCES emails ON DELETE CASCADE,
+            file_key TEXT NOT NULL,
+            storage_key TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            UNIQUE (email, file_key)
+        );
+
+        CREATE TABLE discarded_drafts (
+            owner, draft, revision, first_save,
+            PRIMARY KEY (owner, draft, revision)
+        );
+
+        CREATE TABLE deliveries (
+            owner, draft, revision,
+            PRIMARY KEY (owner, draft)
+        );
+
+        CREATE TABLE attachment_cleanup (
+            id INTEGER PRIMARY KEY,
+            storage_key TEXT NOT NULL,
+            name TEXT NOT NULL,
+            owner TEXT NOT NULL,
+            operation TEXT NOT NULL,
+            failures INTEGER NOT NULL DEFAULT 0,
+            retry_after REAL NOT NULL DEFAULT 0
+        );
+
+        CREATE INDEX attachment_cleanup_retry ON attachment_cleanup (owner, retry_after, id);
+
+        CREATE VIEW mailbox AS
+            SELECT c.owner, c.folder, c.id AS rowid, e.id AS email, c.id AS position,
+                   e.sender, e.sender_addr, e.recipient, e.subject, e.body,
+                   c.is_read, c.outgoing, e.reply, e.revision
+            FROM copies AS c
+            JOIN emails AS e ON e.id = c.email
+
+            UNION ALL
+
+            SELECT sender, 'drafts', draft, id, id,
+                   sender, sender_addr, recipient, subject, body,
+                   1, 1, reply, revision
+            FROM emails
+            WHERE draft IS NOT NULL;
+    """)
+
+    flag = "pwn.college{fake_flag}"
+    flag_file = Path("/flag")
+
+    if os.geteuid() == 0 and flag_file.is_file():
+        flag = flag_file.read_text().strip()
+
+    with db:
+        create_account(db, "admin", os.urandom(16).hex())
+        create_account(db, "hacker", "1337")
+        create_account(db, "bob", os.urandom(16).hex())
+
+        email = db.execute(
+            """
+            INSERT INTO emails (sender, sender_addr, recipient, subject, body)
+            VALUES ('alice', 'alice@pwm.college', 'bob', 'Just between us', ?)
+            """,
+            (
+                f"Hey Bob,\n\nHere's the code I promised you: {flag}\n\nKeep it between us, okay?\n\nAlice",
+            ),
+        ).lastrowid
+        db.execute(
+            "INSERT INTO copies (email, owner, folder, is_read) VALUES (?, 'bob', 'inbox', 0)",
+            (email,),
+        )
+        db.execute("DELETE FROM users WHERE username = 'bob'")
+
+        send_system_message(
+            db,
+            "hacker",
+            "Inactive account cleanup",
+            "The following account in your contacts was deleted due to inactivity:\n\nbob@pwm.college\n\nSystem",
+        )
+
+
+@app.before_request
+def validate_request():
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origin = request.headers.get("Origin")
+
+        if origin is not None:
+            try:
+                parsed = urlsplit(origin)
+                scheme = origin.partition("://")[0]
+
+                if (
+                    scheme.lower() not in ("http", "https")
+                    or origin != f"{scheme}://{parsed.netloc}"
+                    or not parsed.hostname
+                    or "@" in parsed.netloc
+                    or parsed.netloc != request.host
+                ):
+                    abort(403)
+
+                _ = parsed.port
+
+            except ValueError:
+                abort(403)
+
+        if request.headers.get("Sec-Fetch-Site") == "cross-site":
+            abort(403)
+
+    g.username = None
+
+    if "user_id" in session:
+        user = (
+            get_db()
+            .execute("SELECT username FROM users WHERE id = ?", (session["user_id"],))
+            .fetchone()
+        )
+
+        if user:
+            g.username = user["username"]
+
+    if (
+        request.path.startswith("/api/")
+        and not request.path.startswith("/api/auth/")
+        and g.username is None
+    ):
+        return {"error": "Not signed in"}, 401
+
+    owner = request.headers.get("X-Mail-Owner")
+
+    if (
+        owner is not None
+        and (request.endpoint != "inbox_page" or g.username is not None)
+        and unquote(owner) != g.username
+    ):
+        return {
+            "code": "owner_changed",
+            "error": "The signed-in account changed. Reopen your mailbox.",
+        }, 409
+
+    if g.username and request.endpoint in (
+        "inbox_page",
+        "search_messages",
+        "save_draft",
+        "discard_draft",
+        "remove_draft_attachment",
+        "send_message",
+        "update_message_copy",
+        "delete_message_copy",
+    ):
+        retry_staging_cleanup()
+        retry_attachment_cleanup(g.username)
+
+
+@app.after_request
+def set_response_headers(response):
+    if request.endpoint != "static":
+        response.headers["Cache-Control"] = "no-store"
+
+    response.headers["X-Content-Type-Options"] = "nosniff"
+
+    return response
+
+
+@app.errorhandler(413)
+def upload_too_large(error):
+    return {
+        "error": "Save fewer or smaller files. Each upload must fit within 16 MiB."
+    }, 413
+
+
+@app.get("/login")
+def login_page():
+    return render_template("account.html", registering=False)
+
+
+@app.get("/register")
+def register_page():
+    return render_template("account.html", registering=True)
+
+
+def send_system_message(db, recipient, subject, body):
+    email = db.execute(
+        "INSERT INTO emails (sender, sender_addr, recipient, subject, body) VALUES (?, ?, ?, ?, ?)",
+        ("System", "system@pwm.college", recipient, subject, body),
+    ).lastrowid
+
+    db.execute(
+        "INSERT INTO copies (email, owner, folder, is_read) VALUES (?, ?, 'inbox', 0)",
+        (email, recipient),
+    )
+
+
+def create_account(db, username, password):
+    password_hash = generate_password_hash(password)
+    db.execute(
+        "INSERT INTO mailboxes (name) VALUES (?) ON CONFLICT (name) DO NOTHING",
+        (username,),
+    )
+    db.execute(
+        "INSERT INTO users (username, password) VALUES (?, ?)",
+        (username, password_hash),
+    )
+
+    send_system_message(
+        db,
+        username,
+        "Mailbox ready",
+        "Your mailbox is active. Internal notices will be delivered here.\n\nSystem",
+    )
+
+
+@app.post("/api/auth/register")
+def api_register():
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
+
+    if not username or not password:
+        flash("Enter a username and password", "error")
+
+    elif username.lower() in ("admin", "system") or "@" in username:
+        flash("Choose another username", "error")
+
+    else:
+        try:
+            with get_db() as db:
+                create_account(db, username, password)
+
+        except sqlite3.IntegrityError:
+            flash("That username is taken", "error")
+
+        else:
+            flash("Account created. Please log in.")
+            return redirect("../../login")
+
+    return redirect("../../register")
+
+
+@app.post("/api/auth/login")
+def api_login():
+    username = request.form.get("username", "").strip()
+    db = get_db()
+    user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+
+    if not user or not check_password_hash(
+        user["password"], request.form.get("password", "")
+    ):
+        flash("Incorrect username or password", "error")
+        return redirect("../../login")
+
+    session.clear()
+    session["user_id"] = user["id"]
+
+    return redirect("../../")
+
+
+@app.post("/api/auth/logout")
+def api_logout():
+    session.clear()
+    return "", 204
+
+
+def get_messages(folder="", query=""):
+    db = get_db()
+    rows = db.execute(
+        """
+        SELECT m.rowid, m.folder, m.sender, m.sender_addr, m.recipient, m.subject, m.body,
+               m.is_read, m.outgoing, m.reply, m.revision,
+               (
+                   SELECT json_group_array(json_object('id', id, 'name', name) ORDER BY id)
+                   FROM attachments
+                   WHERE email = m.email
+               ) AS attachments
+        FROM mailbox AS m
+        WHERE m.owner = :owner
+          AND (:folder = '' OR m.folder = :folder)
+          AND (
+              :q = ''
+              OR instr(lower(sender_addr), lower(:q))
+              OR instr(lower(subject), lower(:q))
+              OR instr(lower(body), lower(:q))
+              OR instr(lower(CASE WHEN folder = 'drafts' THEN recipient
+                                  ELSE recipient || '@pwm.college' END), lower(:q))
+          )
+        ORDER BY position DESC
+        """,
+        {"owner": g.username, "folder": folder, "q": query},
+    ).fetchall()
+
+    return [dict(row) | {"attachments": json.loads(row["attachments"])} for row in rows]
+
+
+@app.get("/")
+def inbox_page():
+    if g.username is None:
+        return redirect("./login")
+
+    folders = {name: [] for name in ("inbox", "sent", "drafts", "archive")}
+
+    for message in get_messages():
+        folders[message["folder"]].append(message)
+
+    username = g.username
+
+    return render_template(
+        "index.html",
+        username=username,
+        me=f"{username}@pwm.college",
+        folders=folders,
+    )
+
+
+@app.get("/api/mail")
+def search_messages():
+    folder = request.args.get("folder", "")
+
+    if folder not in ("", "inbox", "sent", "drafts", "archive"):
+        return {"error": "Unknown folder"}, 400
+
+    return {"messages": get_messages(folder, request.args.get("q", ""))}
+
+
+def get_delivery(db, owner, draft):
+    return db.execute(
+        "SELECT revision FROM deliveries WHERE owner = ? AND draft = ?", (owner, draft)
+    ).fetchone()
+
+
+def draft_changed():
+    return {
+        "code": "draft_changed",
+        "error": "This draft changed in another tab. Reopen it before sending.",
+    }, 409
+
+
+def get_draft(db, draft):
+    return db.execute(
+        "SELECT id, revision, first_save, last_save FROM emails WHERE sender = ? AND draft = ?",
+        (g.username, draft),
+    ).fetchone()
+
+
+def draft_revision_changed(current):
+    return "revision" in request.form and (
+        not current or str(current["revision"]) != request.form["revision"]
+    )
+
+
+def attachment_path(file):
+    return attachments_dir / file["storage_key"] / file["name"]
+
+
+def unlink_attachment(file):
+    path = attachment_path(file)
+    path.unlink(missing_ok=True)
+
+    try:
+        path.parent.rmdir()
+
+    except FileNotFoundError:
+        pass
+
+
+def cleanup_attachment(db, file):
+    if not db.execute(
+        "SELECT 1 FROM attachments WHERE id = ? OR storage_key = ?",
+        (file["id"], file["storage_key"]),
+    ).fetchone():
+        unlink_attachment(file)
+
+    db.execute("DELETE FROM attachment_cleanup WHERE id = ?", (file["id"],))
+
+
+def retry_attachment_cleanup(owner):
+    now = time.time()
+
+    try:
+        with closing(sqlite3.connect(db_file.name, timeout=0)) as db:
+            db.row_factory = sqlite3.Row
+
+            if not db.execute(
+                "SELECT 1 FROM attachment_cleanup WHERE owner = ? AND retry_after <= ? LIMIT 1",
+                (owner, now),
+            ).fetchone():
+                return
+
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                files = db.execute(
+                    """
+                    SELECT id, storage_key, name, failures FROM attachment_cleanup
+                    WHERE owner = ? AND retry_after <= ?
+                    ORDER BY retry_after, id LIMIT 8
+                    """,
+                    (owner, now),
+                ).fetchall()
+
+                for file in files:
+                    try:
+                        cleanup_attachment(db, file)
+
+                    except OSError as error:
+                        db.execute(
+                            "UPDATE attachment_cleanup SET failures = failures + 1, retry_after = ? WHERE id = ?",
+                            (now + min(300, 2 ** min(file["failures"], 8)), file["id"]),
+                        )
+                        app.logger.warning(
+                            "Attachment cleanup will be retried: %s", error
+                        )
+
+    except sqlite3.Error as error:
+        if error.sqlite_errorcode & 0xFF not in (
+            sqlite3.SQLITE_BUSY,
+            sqlite3.SQLITE_LOCKED,
+        ):
+            app.logger.warning("Attachment cleanup deferred: %s", error)
+
+
+def cleanup_staging(path):
+    try:
+        shutil.rmtree(path)
+
+    except FileNotFoundError:
+        pass
+
+    except OSError as error:
+        app.logger.warning("Upload staging cleanup will be retried: %s", error)
+
+
+def release_staging(path, descriptor):
+    try:
+        cleanup_staging(path)
+
+    finally:
+        try:
+            os.close(descriptor)
+
+        except OSError as error:
+            app.logger.warning("Upload staging lock release failed: %s", error)
+
+
+def stage_upload(cleanup, upload, name):
+    staging = attachments_dir.parent / "staging"
+
+    with ExitStack() as lock:
+        root = os.open(staging, os.O_RDONLY | os.O_DIRECTORY)
+        lock.callback(os.close, root)
+        fcntl.flock(root, fcntl.LOCK_EX)
+        path = Path(tempfile.mkdtemp(dir=staging))
+        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        cleanup.callback(release_staging, path, descriptor)
+
+    upload.save(path / name)
+
+    return path
+
+
+def retry_staging_cleanup():
+    try:
+        sweep_staging()
+
+    except OSError as error:
+        app.logger.warning("Upload staging cleanup deferred: %s", error)
+
+
+def sweep_staging():
+    staging = attachments_dir.parent / "staging"
+
+    with ExitStack() as lock:
+        root = os.open(staging, os.O_RDONLY | os.O_DIRECTORY)
+        lock.callback(os.close, root)
+
+        try:
+            fcntl.flock(root, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+        except BlockingIOError:
+            return
+
+        for path in staging.iterdir():
+            try:
+                with ExitStack() as entry:
+                    descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+                    entry.callback(os.close, descriptor)
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    cleanup_staging(path)
+
+            except BlockingIOError, FileNotFoundError:
+                continue
+
+            except OSError as error:
+                app.logger.warning("Upload staging cleanup deferred: %s", error)
+
+
+@app.put("/api/drafts/<uuid:draft_id>")
+def save_draft(draft_id):
+    draft = str(draft_id)
+    owner = g.username
+    files = request.files.getlist("files")
+    keys = request.form.getlist("file_keys")
+
+    if len(keys) != len(files) or not all(keys):
+        return {"error": "Each attachment needs a file key"}, 400
+
+    uploads = [
+        (key, upload.filename.replace("\\", "/").split("/")[-1], upload)
+        for key, upload in zip(keys, files)
+    ]
+
+    if any(
+        name in ("", ".", "..")
+        or len(name.encode()) > 255
+        or any(ord(char) < 32 for char in name)
+        for _, name, _ in uploads
+    ):
+        return {"error": "Choose a valid filename of at most 255 bytes"}, 400
+
+    with ExitStack() as cleanup, ExitStack() as rollback:
+        staged = []
+
+        for file_key, name, upload in uploads:
+            path = stage_upload(cleanup, upload, name)
+            staged.append((file_key, name, path))
+
+        db = get_db()
+        db.execute("BEGIN IMMEDIATE")
+        rollback.callback(db.rollback)
+
+        if get_delivery(db, owner, draft):
+            return {"ok": True, "sent": True}
+
+        current = get_draft(db, draft)
+        revision = str(current["revision"]) if current else None
+        key = (
+            "save:" + request.form["save_key"] if request.form.get("save_key") else None
+        )
+
+        retained = []
+
+        if current and key and key == current["last_save"]:
+            email = current
+
+        elif request.form.get("revision") != revision:
+            return draft_changed()
+
+        else:
+            initial_revision = 1
+
+            if not current:
+                history = db.execute(
+                    """
+                    SELECT MAX(revision) AS revision, MAX(first_save IS ?) AS retried
+                    FROM discarded_drafts WHERE owner = ? AND draft = ?
+                    """,
+                    (key, owner, draft),
+                ).fetchone()
+
+                if history["retried"]:
+                    return draft_changed()
+
+                initial_revision = (history["revision"] or 0) + 1
+
+            email = db.execute(
+                """
+                INSERT INTO emails (sender, sender_addr, recipient, subject, body, draft, reply, revision, first_save, last_save)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (sender, draft) DO UPDATE SET
+                    recipient = excluded.recipient,
+                    subject = excluded.subject,
+                    body = excluded.body,
+                    reply = excluded.reply,
+                    revision = revision + 1,
+                    last_save = excluded.last_save
+                RETURNING id, revision
+                """,
+                (
+                    owner,
+                    f"{owner}@pwm.college",
+                    request.form.get("to", ""),
+                    request.form.get("subject", ""),
+                    request.form.get("body", ""),
+                    draft,
+                    request.form.get("reply") == "1",
+                    initial_revision,
+                    key,
+                    key,
+                ),
+            ).fetchone()
+
+            for file_key, name, path in staged:
+                while True:
+                    stored = Path(tempfile.mkdtemp(dir=attachments_dir))
+                    file_cleanup = cleanup.enter_context(ExitStack())
+                    file_cleanup.callback(shutil.rmtree, stored)
+                    collision = db.execute(
+                        """
+                        SELECT 1 FROM attachments WHERE storage_key = ?
+                        UNION ALL
+                        SELECT 1 FROM attachment_cleanup WHERE storage_key = ?
+                        LIMIT 1
+                        """,
+                        (stored.name, stored.name),
+                    ).fetchone()
+
+                    if not collision:
+                        break
+
+                    file_cleanup.close()
+
+                inserted = db.execute(
+                    """
+                    INSERT INTO attachments (email, file_key, storage_key, name) VALUES (?, ?, ?, ?)
+                    ON CONFLICT (email, file_key) DO NOTHING
+                    RETURNING id
+                    """,
+                    (email["id"], file_key, stored.name, name),
+                ).fetchone()
+
+                if inserted:
+                    (path / name).replace(stored / name)
+                    retained.append(file_cleanup)
+
+                else:
+                    file_cleanup.close()
+
+        attachments = db.execute(
+            "SELECT id, name FROM attachments WHERE email = ? ORDER BY id",
+            (email["id"],),
+        ).fetchall()
+
+        db.commit()
+        rollback.pop_all()
+
+        for file_cleanup in retained:
+            file_cleanup.pop_all()
+
+    return {
+        "ok": True,
+        "sent": False,
+        "revision": email["revision"],
+        "attachments": [dict(row) for row in attachments],
+    }
+
+
+def delete_message(db, message_id, owner, operation):
+    db.execute(
+        """
+        INSERT INTO attachment_cleanup (id, storage_key, name, owner, operation)
+        SELECT id, storage_key, name, ?, ? FROM attachments WHERE email = ?
+        """,
+        (owner, operation, message_id),
+    )
+    db.execute("DELETE FROM emails WHERE id = ?", (message_id,))
+
+
+@app.delete("/api/drafts/<uuid:draft_id>")
+def discard_draft(draft_id):
+    owner = g.username
+    draft = str(draft_id)
+    operation = f"draft:{draft}"
+
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        current = get_draft(db, draft)
+
+        if not current:
+            return "", 204
+
+        if draft_revision_changed(current) or (
+            "revision" not in request.form
+            and db.execute(
+                "SELECT 1 FROM discarded_drafts WHERE owner = ? AND draft = ?",
+                (owner, draft),
+            ).fetchone()
+        ):
+            return draft_changed()
+
+        db.execute(
+            "INSERT INTO discarded_drafts VALUES (?, ?, ?, ?)",
+            (owner, draft, current["revision"], current["first_save"]),
+        )
+        delete_message(db, current["id"], owner, operation)
+
+    retry_attachment_cleanup(owner)
+
+    return "", 204
+
+
+@app.delete("/api/drafts/<uuid:draft_id>/attachments/<int:file_id>")
+def remove_draft_attachment(draft_id, file_id):
+    owner = g.username
+    operation = f"attachment:{draft_id}:{file_id}"
+
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        current = get_draft(db, str(draft_id))
+        key = f"remove:{file_id}:{request.form.get('revision', '')}"
+
+        if current and current["last_save"] == key:
+            return "", 204, {"X-Mail-Revision": str(current["revision"])}
+
+        if draft_revision_changed(current):
+            return draft_changed()
+
+        if not current:
+            return "", 204
+
+        removed = db.execute(
+            "DELETE FROM attachments WHERE id = ? AND email = ? RETURNING id, storage_key, name",
+            (file_id, current["id"]),
+        ).fetchone()
+        revision = current["revision"]
+
+        if not removed:
+            return "", 204, {"X-Mail-Revision": str(revision)}
+
+        db.execute(
+            "INSERT INTO attachment_cleanup (id, storage_key, name, owner, operation) VALUES (?, ?, ?, ?, ?)",
+            (removed["id"], removed["storage_key"], removed["name"], owner, operation),
+        )
+        revision += 1
+        db.execute(
+            "UPDATE emails SET revision = ?, last_save = ? WHERE id = ?",
+            (revision, key, current["id"]),
+        )
+
+    retry_attachment_cleanup(owner)
+
+    return "", 204, {"X-Mail-Revision": str(revision)}
+
+
+@app.get("/api/attachments/<int:file_id>")
+def download_attachment(file_id):
+    db = get_db()
+    file = db.execute(
+        """
+        SELECT id, storage_key, name
+        FROM attachments AS a
+        WHERE id = ? AND EXISTS (
+            SELECT 1 FROM mailbox WHERE owner = ? AND email = a.email
+        )
+        """,
+        (file_id, g.username),
+    ).fetchone()
+
+    if not file:
+        abort(404)
+
+    try:
+        return send_file(
+            attachment_path(file),
+            mimetype="application/octet-stream",
+            as_attachment=True,
+            download_name=file["name"],
+        )
+
+    except FileNotFoundError:
+        abort(404)
+
+
+def get_recipient(db, address):
+    name, at, domain = address.strip().partition("@")
+    name = name.strip()
+
+    if not name:
+        return None, "Enter a recipient"
+
+    user = db.execute(
+        "SELECT username FROM users WHERE username = ?", (name,)
+    ).fetchone()
+
+    if not user or (at and domain.lower() != "pwm.college"):
+        return None, "No account for this recipient"
+
+    return user["username"], None
+
+
+def deliver_message(db, email, sender, recipient):
+    db.executemany(
+        "INSERT INTO copies (email, owner, folder, is_read, outgoing) VALUES (?, ?, ?, ?, ?)",
+        [
+            (email, sender, "sent", 1, 1),
+            (email, recipient, "inbox", 0, 0),
+        ],
+    )
+
+
+@app.post("/api/mail/<int:mail_id>/forward")
+def forward_message(mail_id):
+    sender = g.username
+
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        recipient, error = get_recipient(db, request.form.get("to", ""))
+
+        if error:
+            return {"error": error}, 400
+
+        original = db.execute(
+            """
+            SELECT e.sender_addr, e.recipient, e.subject, e.body
+            FROM copies AS c JOIN emails AS e ON e.id = c.email
+            WHERE c.id = ? AND c.owner = ?
+            """,
+            (mail_id, sender),
+        ).fetchone()
+
+        if not original:
+            return {"error": "Message not found"}, 404
+
+        subject = original["subject"] or "(no subject)"
+        forwarded_subject = (
+            subject if subject.lower().startswith("fwd:") else f"Fwd: {subject}"
+        )
+        body = (
+            "---------- Forwarded message ----------\n"
+            f"From: {original['sender_addr']}\n"
+            f"To: {original['recipient']}@pwm.college\n"
+            f"Subject: {subject}\n\n{original['body']}"
+        )
+        email = db.execute(
+            "INSERT INTO emails (sender, sender_addr, recipient, subject, body) VALUES (?, ?, ?, ?, ?)",
+            (sender, f"{sender}@pwm.college", recipient, forwarded_subject, body),
+        ).lastrowid
+        deliver_message(db, email, sender, recipient)
+
+    return {"ok": True}
+
+
+@app.post("/api/mail")
+@app.post("/api/drafts/<uuid:draft_id>/send")
+def send_message(draft_id=None):
+    revision = request.form.get("revision")
+
+    if draft_id is None:
+        submitted_id = request.form.get("draft_id")
+
+        if submitted_id is None:
+            _, error = get_recipient(get_db(), request.form.get("to", ""))
+
+            if error:
+                return {"error": error}, 400
+
+        try:
+            draft_id = uuid4() if submitted_id is None else UUID(submitted_id)
+
+        except ValueError:
+            return {"error": "Supply a valid draft_id to send mail"}, 400
+
+        saved = save_draft(draft_id)
+
+        if isinstance(saved, tuple) or saved["sent"]:
+            return saved
+
+        revision = saved["revision"]
+
+    draft = str(draft_id)
+    owner = g.username
+
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        receipt = get_delivery(db, owner, draft)
+
+        if receipt:
+            if revision is not None and str(receipt["revision"]) != str(revision):
+                return draft_changed()
+
+            return {"ok": True}
+
+        email = db.execute(
+            "SELECT id, recipient, revision FROM emails WHERE sender = ? AND draft = ?",
+            (owner, draft),
+        ).fetchone()
+
+        if not email:
+            return {"error": "Draft not found"}, 404
+
+        if revision is not None and str(email["revision"]) != str(revision):
+            return draft_changed()
+
+        recipient, error = get_recipient(db, email["recipient"])
+
+        if error:
+            return {"error": error}, 400
+
+        db.execute(
+            "UPDATE emails SET draft = NULL, recipient = ? WHERE id = ?",
+            (recipient, email["id"]),
+        )
+
+        deliver_message(db, email["id"], owner, recipient)
+
+        db.execute(
+            "INSERT INTO deliveries VALUES (?, ?, ?)", (owner, draft, email["revision"])
+        )
+
+    return {"ok": True}
+
+
+@app.patch("/api/mail/<int:mail_id>")
+def update_message_copy(mail_id):
+    owner = g.username
+
+    with get_db() as db:
+        if request.form.get("read") in ("0", "1"):
+            changed = db.execute(
+                "UPDATE copies SET is_read = ? WHERE id = ? AND owner = ?",
+                (int(request.form["read"]), mail_id, owner),
+            )
+
+        elif request.form.get("folder") in ("archive", "inbox"):
+            changed = db.execute(
+                "UPDATE copies SET folder = ? WHERE id = ? AND owner = ?",
+                (request.form["folder"], mail_id, owner),
+            )
+
+        else:
+            return {"error": "Choose a read state or folder"}, 400
+
+        if not changed.rowcount:
+            abort(404)
+
+    return "", 204
+
+
+@app.delete("/api/mail/<int:mail_id>")
+def delete_message_copy(mail_id):
+    owner = g.username
+    operation = f"copy:{mail_id}"
+
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        copy = db.execute(
+            "DELETE FROM copies WHERE id = ? AND owner = ? RETURNING email",
+            (mail_id, owner),
+        ).fetchone()
+
+        if not copy:
+            return "", 204
+
+        if db.execute(
+            "SELECT 1 FROM copies WHERE email = ?", (copy["email"],)
+        ).fetchone():
+            return "", 204
+
+        delete_message(db, copy["email"], owner, operation)
+
+    retry_attachment_cleanup(owner)
+
+    return "", 204
+
+
+app.config["SECRET_KEY"] = os.urandom(64)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024
+os.umask(0o077)
+
+with (
+    tempfile.TemporaryDirectory() as directory,
+    tempfile.NamedTemporaryFile(dir=directory, suffix=".db") as db_file,
+):
+    attachments_dir = Path(directory) / "attachments"
+    attachments_dir.mkdir()
+    (Path(directory) / "staging").mkdir()
+
+    with app.app_context():
+        initialize_database()
+
+    app.run(
+        "challenge.internal",
+        443,
+        ssl_context=(
+            "/etc/ssl/certs/internal.cert.pem",
+            "/etc/ssl/private/internal.key.pem",
+        ),
+    )

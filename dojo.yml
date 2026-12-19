@@ -6,7 +6,7 @@ award:
 image: pwmcollege/challenge-web:latest
 modules:
   - id: introduction
-  - id: authentication-access-control
+  - id: access-control
   - id: cross-site-scripting
   - id: dom-clobbering
   - id: request-forgery

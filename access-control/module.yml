@@ -1,0 +1,56 @@
+name: Access Control
+interfaces:
+  - name: Challenge
+    port: 80
+  - name: Terminal
+    port: 7681
+  - name: Code
+    port: 8080
+  - name: Desktop
+    port: 6080
+  - name: SSH
+resources:
+  - type: header
+    content: Authentication Bypass
+  - id: url-session
+    name: To Whom It May Concern
+    type: challenge
+    transfer:
+      module: authentication-access-control
+      challenge: session-in-url
+  - id: cookie-session
+    name: Bring Your Own Cookie
+    type: challenge
+    transfer:
+      module: authentication-access-control
+      challenge: session-in-cookie
+  - type: header
+    content: Insecure Direct Object References
+  - id: direct-object-reference
+    name: Not Yours Truly
+    type: challenge
+  - id: header-based-authorization
+    name: To Whom It May Not Concern
+    type: challenge
+  - id: sequential-object-reference
+    name: No Strings Attached
+    type: challenge
+  - id: object-reference-enumeration
+    name: Random Acts of Attachment
+    type: challenge
+  - type: header
+    content: Broken Object Level Authorization
+  - id: object-state-authorization
+    name: Love at First Draft
+    type: challenge
+  - id: indirect-object-access
+    name: Forward Thinking
+    type: challenge
+  - id: parent-child-authorization
+    name: Parental Controls
+    type: challenge
+  - type: header
+    content: Authorization Lifecycle
+  - id: identity-recycling
+    name: "Re: Incarnation"
+    type: challenge

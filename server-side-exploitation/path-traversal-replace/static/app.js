@@ -1,0 +1,1 @@
+../../path-traversal/static/app.js

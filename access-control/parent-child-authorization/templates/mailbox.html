@@ -1,0 +1,143 @@
+{% for folder, emails in folders.items() %}
+    <template data-folder="{{ folder }}">
+        <h1 class="sr-only" data-folder="{{ folder }}">{{ folder|capitalize }}</h1>
+        <section class="flex min-h-0 flex-col pe-6 @max-3xl:h-full @max-3xl:pe-0 @max-3xl:group-data-reading/workspace:hidden"
+                 aria-label="{{ folder|capitalize }} messages">
+            <div class="@container/mailbox flex flex-none items-center justify-between gap-2 ps-3.5 @max-3xl:ps-2.5 @max-md:ps-1.5 @max-3xs:gap-1">
+                <nav class="flex min-w-0 flex-wrap items-center gap-x-5 @max-3xs:gap-x-3"
+                     aria-label="Mail folders">
+                    {% for name in folders %}
+                        <a class="folder text-muted aria-[current=page]:font-semibold aria-[current=page]:text-ink hover:text-ink aria-[current=page]:hover:text-ink/75 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                           href="#{{ name }}"
+                           data-folder="{{ name }}"
+                           {% if name == folder %}aria-current="page"{% endif %}>
+                            {{ name|capitalize }}
+                            {% if name == folder %}<span class="min-w-5 rounded-full bg-field px-1.5 text-center text-xs/5 font-medium tracking-normal text-ink/75 tabular-nums"
+                                                         aria-label="{{ emails|length }} messages">{{ emails|length }}</span>{% endif %}
+                        </a>
+                    {% endfor %}
+                </nav>
+                <button type="button"
+                        class="group/compose inline-grid size-11 flex-none place-items-center rounded-full text-ink"
+                        data-compose
+                        aria-label="Compose"
+                        title="Compose"
+                        aria-haspopup="dialog"
+                        aria-controls="compose">
+                    <span class="grid size-9 place-items-center rounded-full bg-field group-hover/compose:bg-edge motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon("square-pen") }}</span>
+                </button>
+            </div>
+
+            {% if folder == "inbox" %}
+                <form method="get"
+                      action="./api/mail"
+                      role="search"
+                      class="mt-2 flex w-full min-w-0 flex-none items-center rounded-full border border-muted/75 bg-white pe-3 focus-within:border-ink contrast-more:border-muted contrast-more:focus-within:border-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
+                    <input type="hidden" name="folder" value="inbox">
+                    <button type="submit"
+                            aria-label="Search inbox"
+                            class="grid size-9 flex-none place-items-center rounded-full text-muted hover:text-ink outline-ink focus-visible:-outline-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon('search', 'size-4') }}</button>
+                    <input id="mailbox-query"
+                           name="q"
+                           type="text"
+                           role="searchbox"
+                           aria-label="Search inbox"
+                           placeholder="Search"
+                           autocomplete="off"
+                           enterkeyhint="search"
+                           class="min-h-8 min-w-0 flex-1 rounded-lg bg-transparent px-1 text-sm/6 outline-ink placeholder:text-muted focus-visible:outline-offset-0 pointer-coarse:text-base">
+                </form>
+            {% endif %}
+
+            <ul class="rows @max-3xl:mt-2.5 @max-3xl:pb-4{% if not emails %} @max-3xl:flex @max-3xl:flex-1 @max-3xl:flex-col{% endif %}">
+                {% for email in emails %}
+                    <li class="border-rule not-first:border-t motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out has-[>.message-row:hover]:border-transparent [&:has(>.message-row:hover)+li]:border-transparent @3xl:has-[>[aria-current]]:border-transparent @3xl:[&:has(>[aria-current])+li]:border-transparent">
+                        <a href="#{{ folder }}/{{ email.rowid }}"
+                           class="message-row group/row hover:bg-field/55 @3xl:aria-[current=true]:bg-field outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out focus-visible:-outline-offset-2 @max-3xl:px-2.5 @max-md:px-1.5"
+                           data-message="{{ email.rowid }}"
+                           {% if loop.first %}aria-current="true"{% endif %}>
+                            <span class="truncate text-xs/normal font-medium text-muted group-hover/row:text-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{% if email.outgoing or folder == "drafts" %}<span class="text-ink">To:</span> {{ email.recipient or "(no recipient)" }}{% else %}{{ email.sender }}{% endif %}</span>
+                            <span class="truncate text-sm/normal font-normal forced-colors:group-aria-[current=true]/row:underline {{ 'text-muted' if email.is_read and folder != 'drafts' else 'text-ink' }}">{% if folder != "drafts" and not email.is_read %}<span class="sr-only forced-colors:not-sr-only">Unread: </span>{% endif %}{{ email.subject or "(no subject)" }}</span>
+                            {% if email.body %}<span class="truncate text-sm/normal text-muted group-hover/row:text-ink/80 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ email.body|truncate(160, true, "…") }}</span>{% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+                {% if not emails or folder == "inbox" %}
+                    <li data-empty
+                        class="px-3.5 py-4 text-sm/normal text-muted @max-3xl:grid @max-3xl:flex-1 @max-3xl:place-content-center @max-3xl:justify-items-center @max-3xl:gap-2.5 @max-3xl:px-3 @max-md:px-1.5"
+                        {% if emails %}hidden{% endif %}>
+                        {{ icon('mail-open', 'size-7 @3xl:hidden') }}
+                        <span>{{ {"inbox": "Your inbox is empty.", "sent": "No sent mail yet.", "drafts": "No drafts.", "archive": "No archived mail."}[folder] }}</span>
+                    </li>
+                {% endif %}
+            </ul>
+        </section>
+
+        <section class="min-w-0 overflow-y-auto border-s border-rule ps-10 pe-3 pb-6 wrap-anywhere @max-3xl:hidden @max-3xl:h-full @max-3xl:border-0 @max-3xl:group-data-reading/workspace:block"
+                 aria-label="Message">
+            {% for email in emails %}
+                {% set recipient = email.recipient if folder == "drafts" else email.recipient ~ "@pwm.college" %}
+                <article class="@max-3xl:mx-auto @max-3xl:w-full @max-3xl:max-w-xl"
+                         data-message="{{ email.rowid }}"
+                         data-subject="{{ email.subject or '' }}"
+                         {% if folder == "drafts" %}data-revision="{{ email.revision }}"{% endif %}
+                         data-read="{{ 1 if email.is_read else 0 }}"
+                         data-is-reply="{{ 1 if email.reply else 0 }}"
+                         data-to="{{ recipient }}"
+                         data-reply-to="{{ recipient if email.outgoing else email.sender_addr }}"{% if not loop.first %} hidden{% endif %}>
+                    <header class="relative border-b border-rule pb-6">
+                        <a class="back-link mb-2 text-muted hover:text-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xl:inline-flex"
+                           href="#{{ folder }}"
+                           data-back>{{ icon("chevron-left") }}{{ folder|capitalize }}</a>
+                        <h2 class="subject @max-3xl:pe-12" tabindex="-1">{{ email.subject or "(no subject)" }}</h2>
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex min-w-0 items-start gap-2.5">
+                                <span class="inline-grid size-10.5 flex-none place-items-center rounded-full bg-field text-xs font-semibold tracking-tight text-ink/75 @max-md:hidden"
+                                      aria-hidden="true">{{ email.sender[:1]|upper }}</span>
+                                <div class="min-w-0">
+                                    <strong class="block truncate text-sm font-semibold"
+                                            title="{{ email.sender }}">{{ email.sender }}</strong>
+                                    <p class="address wrap-anywhere">{{ email.sender_addr }}</p>
+                                    <p class="address wrap-anywhere"><span class="text-ink">To:</span> {{ recipient or "(no recipient)" }}</p>
+                                </div>
+                            </div>
+                            <button type="button"
+                                    data-actions
+                                    class="group/actions -mt-1.5 inline-grid aria-disabled:cursor-wait aria-disabled:opacity-55 size-11 flex-none place-items-center rounded-full text-muted hover:text-ink aria-expanded:text-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out focus-visible:-outline-offset-2 @max-3xl:absolute @max-3xl:top-0 @max-3xl:end-0 @max-3xl:mt-0"
+                                    aria-label="Message actions"
+                                    title="Message actions"
+                                    aria-haspopup="dialog"
+                                    aria-controls="message-actions"
+                                    aria-expanded="false">
+                                <span class="grid size-9 place-items-center rounded-full group-hover/actions:bg-field group-aria-expanded/actions:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon("ellipsis-vertical") }}</span>
+                            </button>
+                        </div>
+                    </header>
+                    <div data-body
+                         class="mt-6 mb-5 max-w-prose text-base/7 whitespace-pre-wrap text-ink/80">{{ email.body }}</div>
+                    {% if email.attachments %}
+                        <ul aria-label="Attachments" class="flex flex-wrap gap-2">
+                            {% for attachment in email.attachments %}
+                                <li class="min-w-0 max-w-full">
+                                    <a class="inline-flex min-h-7 max-w-full items-center gap-2 rounded-lg px-1.5 py-0.5 text-sm font-medium text-muted hover:text-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                       data-attachment="{{ attachment.id }}"
+                                       href="./api/mail/{{ email.rowid }}/attachments/{{ attachment.id }}"
+                                       title="{{ attachment.name }}"
+                                       download="{{ attachment.name }}">{{ icon('paperclip', 'size-4.5 shrink-0') }}<span class="min-w-0 truncate">{{ attachment.name }}</span></a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </article>
+            {% endfor %}
+            {% if not emails or folder == "inbox" %}
+                <div data-empty-detail
+                     class="grid h-full min-h-72 place-content-center justify-items-center gap-2.5 text-sm/normal text-muted"
+                     {% if emails %}hidden{% endif %}>
+                    {{ icon('mail-open', 'size-7') }}
+                    <p>No message selected</p>
+                </div>
+            {% endif %}
+        </section>
+    </template>
+{% endfor %}
