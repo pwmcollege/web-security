@@ -831,6 +831,9 @@ def forward_message(mail_id):
             return {"error": "Message not found"}, 404
 
         subject = original["subject"] or "(no subject)"
+        forwarded_subject = (
+            subject if subject.lower().startswith("fwd:") else f"Fwd: {subject}"
+        )
         body = (
             "---------- Forwarded message ----------\n"
             f"From: {original['sender_addr']}\n"
@@ -839,7 +842,7 @@ def forward_message(mail_id):
         )
         email = db.execute(
             "INSERT INTO emails (sender, sender_addr, recipient, subject, body) VALUES (?, ?, ?, ?, ?)",
-            (sender, f"{sender}@pwm.college", recipient, f"Fwd: {subject}", body),
+            (sender, f"{sender}@pwm.college", recipient, forwarded_subject, body),
         ).lastrowid
         deliver_message(db, email, sender, recipient)
 

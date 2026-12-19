@@ -33,11 +33,11 @@
             aria-label="Message actions"
             class="fixed inset-0 m-auto w-full max-w-52 overflow-y-auto rounded-3xl border border-edge bg-white p-2 text-ink shadow-floating backdrop:bg-ink/30">
         <div class="flex flex-col gap-0.5">
-            {% for action, symbol, label in (("reply", "reply", "Reply"), ("edit", "square-pen", "Edit draft"), ("read", "mail-open", "Mark as read"), ("unread", "mail", "Mark as unread"), ("archive", "archive", "Archive"), ("restore", "inbox", "Move to Inbox")) %}
+            {% for action, symbol, label in (("reply", "reply", "Reply"), ("forward", "forward", "Forward"), ("edit", "square-pen", "Edit draft"), ("read", "mail-open", "Mark as read"), ("unread", "mail", "Mark as unread"), ("archive", "archive", "Archive"), ("restore", "inbox", "Move to Inbox")) %}
                 <button type="button"
                         data-action="{{ action }}"
                         {% if action == "reply" %}data-reply{% endif %}
-                        {% if action in ("reply", "edit") %}aria-haspopup="dialog"{% endif %}
+                        {% if action in ("reply", "forward", "edit") %}aria-haspopup="dialog"{% endif %}
                         class="flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 text-start text-sm/normal font-medium hover:bg-field focus-visible:-outline-offset-2 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
                     {{ icon(symbol) }}{{ label }}
                 </button>
@@ -49,6 +49,52 @@
                 {{ icon("trash-2") }}<span>Delete</span>
             </button>
         </div>
+    </dialog>
+
+    <dialog id="forward"
+            aria-labelledby="forward-title"
+            aria-describedby="forward-subject"
+            class="fixed inset-0 m-auto w-full max-w-sm overflow-y-auto rounded-3xl border border-edge bg-white text-ink shadow-floating backdrop:bg-ink/30">
+        <form method="post"
+              class="px-6 py-4 @max-xs:px-3 @max-3xs:px-2 @max-3xs:py-2">
+            <div class="flex items-center justify-between gap-2 @max-3xs:gap-1">
+                <h2 id="forward-title"
+                    class="min-w-0 text-xl/tight font-bold tracking-tight wrap-anywhere @max-3xs:text-base/tight">Forward</h2>
+                <button type="button"
+                        data-close
+                        aria-label="Close forward"
+                        title="Close"
+                        class="group/close -me-2 inline-grid size-11 flex-none place-items-center rounded-full text-muted hover:text-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:me-0">
+                    <span class="grid size-9 place-items-center rounded-full group-hover/close:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon("x") }}</span>
+                </button>
+            </div>
+            <p id="forward-subject"
+               class="mt-1 line-clamp-2 text-sm/normal font-medium wrap-anywhere"></p>
+            <p id="forward-attachments"
+               data-attachments
+               class="mt-1 text-sm/normal text-muted wrap-anywhere"
+               hidden>Attachments won’t be forwarded.</p>
+            <label class="mt-4 mb-1.5 block text-sm text-ink/75" for="forward-to">To</label>
+            <input class="w-full rounded-2xl border border-muted/75 px-3.5 py-2.5 focus:border-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                   type="text"
+                   id="forward-to"
+                   aria-errormessage="forward-error"
+                   name="to"
+                   autocomplete="off"
+                   autocapitalize="none"
+                   spellcheck="false"
+                   required
+                   autofocus>
+            <p id="forward-error"
+               role="alert"
+               class="mt-2 text-sm/normal wrap-anywhere text-danger"
+               hidden></p>
+            <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
+                <span role="status" class="text-sm/normal text-muted wrap-anywhere"></span>
+                <button type="submit"
+                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm/normal font-medium text-white hover:bg-ink/85 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:px-1.5 @max-3xs:[&_.icon]:hidden">{{ icon("send") }}Send</button>
+            </div>
+        </form>
     </dialog>
 
     <dialog id="compose"

@@ -847,6 +847,58 @@ def get_recipient(db, address):
     return user["username"], None
 
 
+def deliver_message(db, email, sender, recipient):
+    db.executemany(
+        "INSERT INTO copies (email, owner, folder, is_read, outgoing) VALUES (?, ?, ?, ?, ?)",
+        [
+            (email, sender, "sent", 1, 1),
+            (email, recipient, "inbox", 0, 0),
+        ],
+    )
+
+
+@app.post("/api/mail/<int:mail_id>/forward")
+def forward_message(mail_id):
+    sender = session["username"]
+
+    with get_db() as db:
+        db.execute("BEGIN IMMEDIATE")
+        recipient, error = get_recipient(db, request.form.get("to", ""))
+
+        if error:
+            return {"error": error}, 400
+
+        original = db.execute(
+            """
+            SELECT e.sender_addr, e.recipient, e.subject, e.body
+            FROM copies AS c JOIN emails AS e ON e.id = c.email
+            WHERE c.id = ? AND c.owner = ?
+            """,
+            (mail_id, sender),
+        ).fetchone()
+
+        if not original:
+            return {"error": "Message not found"}, 404
+
+        subject = original["subject"] or "(no subject)"
+        forwarded_subject = (
+            subject if subject.lower().startswith("fwd:") else f"Fwd: {subject}"
+        )
+        body = (
+            "---------- Forwarded message ----------\n"
+            f"From: {original['sender_addr']}\n"
+            f"To: {original['recipient']}@pwm.college\n"
+            f"Subject: {subject}\n\n{original['body']}"
+        )
+        email = db.execute(
+            "INSERT INTO emails (sender, sender_addr, recipient, subject, body) VALUES (?, ?, ?, ?, ?)",
+            (sender, f"{sender}@pwm.college", recipient, forwarded_subject, body),
+        ).lastrowid
+        deliver_message(db, email, sender, recipient)
+
+    return {"ok": True}
+
+
 @app.post("/api/mail")
 @app.post("/api/drafts/<uuid:draft_id>/send")
 def send_message(draft_id=None):
@@ -908,13 +960,7 @@ def send_message(draft_id=None):
             (recipient, email["id"]),
         )
 
-        db.executemany(
-            "INSERT INTO copies (email, owner, folder, is_read, outgoing) VALUES (?, ?, ?, ?, ?)",
-            [
-                (email["id"], owner, "sent", 1, 1),
-                (email["id"], recipient, "inbox", 0, 0),
-            ],
-        )
+        deliver_message(db, email["id"], owner, recipient)
 
         db.execute(
             "INSERT INTO deliveries VALUES (?, ?, ?)", (owner, draft, email["revision"])

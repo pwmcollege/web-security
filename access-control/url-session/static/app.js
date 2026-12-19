@@ -575,7 +575,7 @@ if (compose) {
     }
 
     function updateActions(folder, article) {
-        const available = folder === "drafts" ? ["edit", "delete"] : ["reply", article.dataset.read === "1" ? "unread" : "read", "delete"];
+        const available = folder === "drafts" ? ["edit", "delete"] : ["reply", "forward", article.dataset.read === "1" ? "unread" : "read", "delete"];
         if (folder === "inbox" || folder === "sent") available.push("archive");
         if (folder === "archive") available.push("restore");
         const focused = document.activeElement;
@@ -639,7 +639,78 @@ if (compose) {
         actions.close();
 
         if (action === "reply" || action === "edit") openDraft(article, action === "edit");
+        else if (action === "forward") openForward(article);
         else changeMessage(workspace.dataset.folder, article.dataset.message, action);
+    });
+
+    const forward = document.querySelector("#forward");
+    const forwardForm = forward.querySelector("form");
+    const recipient = forwardForm.elements.to;
+    const forwardSubject = forward.querySelector("#forward-subject");
+    const attachmentWarning = forward.querySelector("[data-attachments]");
+    const forwardStatus = forward.querySelector('[role="status"]');
+    const forwardError = forward.querySelector('[role="alert"]');
+
+    function clearForwardError() {
+        forwardError.hidden = true;
+        recipient.removeAttribute("aria-invalid");
+    }
+
+    function openForward(article) {
+        forwardForm.reset();
+        forwardForm.action = `./api/mail/${article.dataset.message}/forward`;
+        forwardSubject.textContent = article.dataset.subject || "(no subject)";
+        forwardSubject.title = forwardSubject.textContent;
+        attachmentWarning.hidden = !article.querySelector("[data-attachment]");
+        forward.setAttribute("aria-describedby", attachmentWarning.hidden ? "forward-subject" : "forward-subject forward-attachments");
+        clearForwardError();
+        forward.showModal();
+        animateOpening(forward);
+    }
+
+    recipient.addEventListener("input", clearForwardError);
+    forward.querySelector("[data-close]").addEventListener("click", () => forward.close());
+
+    forward.addEventListener("click", (event) => {
+        if (event.target === forward && !recipient.disabled) forward.close();
+    });
+
+    forward.addEventListener("cancel", (event) => {
+        if (recipient.disabled) event.preventDefault();
+    });
+
+    forwardForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (recipient.disabled) return;
+
+        const body = new FormData(forwardForm);
+        clearForwardError();
+        forwardStatus.textContent = "Sending…";
+
+        for (const control of forwardForm.elements) control.disabled = true;
+
+        try {
+            const response = await mailboxFetch(forwardForm.action, { method: "POST", body });
+            const result = await response.json();
+
+            if (!response.ok) {
+                if (response.status === 400) recipient.setAttribute("aria-invalid", "true");
+                forwardError.textContent = result.error;
+                forwardError.hidden = false;
+                return;
+            }
+
+            finishSent(forward, "Message forwarded.");
+        } catch (failure) {
+            forwardError.textContent = failure.code ? failure.message : "Couldn’t confirm delivery. Check Sent before trying again.";
+            forwardError.hidden = false;
+        } finally {
+            forwardStatus.textContent = "";
+
+            for (const control of forwardForm.elements) control.disabled = false;
+
+            if (forward.open) recipient.focus();
+        }
     });
 
     restoreLocation();
@@ -767,11 +838,11 @@ if (compose) {
         (workspace.querySelector(draft.opener) || workspace.querySelector(".folder[aria-current]")).focus({ preventScroll: true });
     }
 
-    async function finishSent() {
-        compose.close();
+    async function finishSent(dialog, message) {
+        dialog.close();
         showMailbox("sent", null, "push", "folder");
-        showNotice("Message sent.");
-        await refreshMailbox();
+        showNotice(message);
+        await refreshMailbox(message);
     }
 
     function revisionFields() {
@@ -912,7 +983,7 @@ if (compose) {
                 if (!uncertain && failure.code !== "draft_changed") draft.sendSnapshot = null;
                 throw failure;
             }
-            await finishSent();
+            await finishSent(compose, "Message sent.");
         });
     });
 }

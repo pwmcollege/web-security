@@ -38,9 +38,6 @@ resources:
   - id: object-reference-enumeration
     name: Random Acts of Attachment
     type: challenge
-  - id: batch-authorization
-    name: Package Deal
-    type: challenge
   - type: header
     content: Broken Object Level Authorization
   - id: object-state-authorization
