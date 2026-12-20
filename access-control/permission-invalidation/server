@@ -164,7 +164,7 @@ def initialize_database():
                     'Bob, your recovery codes are attached. Keep them somewhere safe.')
             """
         ).lastrowid
-        name = "recovery-codes.txt"
+        name = "flag"
         stored = Path(tempfile.mkdtemp(dir=attachments_dir))
         (stored / name).write_text(f"{flag}\n")
         db.execute(
