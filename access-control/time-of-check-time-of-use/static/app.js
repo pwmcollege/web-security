@@ -1,0 +1,1 @@
+../../../server-side-exploitation/path-traversal/static/app.js

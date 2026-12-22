@@ -49,3 +49,6 @@ resources:
   - id: permission-invalidation
     name: "Re: Possession"
     type: challenge
+  - id: time-of-check-time-of-use
+    name: By the Time You Read This
+    type: challenge
