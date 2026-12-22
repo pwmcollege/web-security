@@ -7,8 +7,7 @@ image: pwmcollege/challenge-web:latest
 modules:
   - id: introduction
   - id: access-control
+  - id: server-side-exploitation
+  - id: denial-of-service
   - id: cross-site-scripting
   - id: dom-clobbering
-  - id: request-forgery
-  - id: denial-of-service
-  - id: server-side-exploitation
