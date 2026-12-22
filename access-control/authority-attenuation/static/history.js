@@ -1,1 +1,1 @@
-../../../server-side-exploitation/path-traversal/static/history.js
+../../../file-handling/path-traversal/static/history.js

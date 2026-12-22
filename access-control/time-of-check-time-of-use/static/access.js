@@ -1,1 +1,1 @@
-../../../server-side-exploitation/path-traversal/static/access.js
+../../../file-handling/path-traversal/static/access.js

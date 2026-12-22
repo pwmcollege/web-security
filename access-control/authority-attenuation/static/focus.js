@@ -1,1 +1,1 @@
-../../../server-side-exploitation/path-traversal/static/focus.js
+../../../file-handling/path-traversal/static/focus.js
