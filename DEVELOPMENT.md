@@ -36,8 +36,9 @@ A regular file with multiple hard links shares its inode. Choose by scope:
 - Do not attempt to bypass, trigger, or solve a challenge without the author's
   explicit request and approval.
 - Register each new challenge in `module.yml` with `id`, `name`, and
-  `type: challenge`; include `DESCRIPTION.md`. Add new modules to
-  [dojo.yml](dojo.yml).
+  `type: challenge`; include non-empty `DESCRIPTION.md` files at both the
+  module and challenge levels per [DESCRIPTIONS.md](DESCRIPTIONS.md). Add new
+  modules to [dojo.yml](dojo.yml).
 - Before finishing, verify the hosted challenge in the target Docker image per
   [INFRASTRUCTURE.md](INFRASTRUCTURE.md). Ask if Docker is unavailable.
 

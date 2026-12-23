@@ -1,0 +1,305 @@
+name: Dev CI
+
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install markdownlint-cli2
+        run: npm install --global markdownlint-cli2
+
+      - name: Check line endings
+        run: |
+          bad=$(git ls-files --eol | awk '$1 ~ /^i\/(crlf|mixed)$/ || $2 ~ /^w\/(crlf|mixed)$/')
+          if [ -n "$bad" ]; then
+            echo "$bad"
+            exit 1
+          fi
+
+      - name: Check symlinks and executable modes
+        run: |
+          root=$(realpath .)
+          fail=0
+
+          while IFS= read -r -d '' p; do
+            echo "broken symlink: ${p#./}" >&2
+            fail=1
+          done < <(find . -path './.git' -prune -o -type l ! -exec test -e {} \; -print0)
+
+          modes=$(mktemp)
+          trap 'rm -f "$modes"' EXIT
+          git ls-files --stage | awk -F '\t' '{ split($1, a, " "); print a[1] "\t" $2 }' > "$modes"
+
+          while IFS=$'\t' read -r mode path; do
+            case "$mode" in
+              120000)
+                if [ ! -L "$path" ]; then
+                  echo "symlink flattened on disk: $path" >&2
+                  fail=1
+                  continue
+                fi
+                [ -e "$path" ] || continue
+                target=$(realpath "$path")
+                case "$target" in
+                  "$root"/*) rel=${target#"$root"/} ;;
+                  *)
+                    echo "symlink escapes repo: $path" >&2
+                    fail=1
+                    continue
+                    ;;
+                esac
+                if [ -f "$target" ] && { [ "$(basename "$path")" = ".init" ] || cmp -s -n 2 <(printf '#!') "$target"; }; then
+                  tmode=$(awk -F '\t' -v p="$rel" '$2 == p { print $1; exit }' "$modes")
+                  if [ "$tmode" != "100755" ]; then
+                    echo "symlink target not 100755: $path -> $rel (${tmode:-untracked})" >&2
+                    fail=1
+                  fi
+                fi
+                ;;
+              100755)
+                if [ -L "$path" ] || [ ! -x "$path" ]; then
+                  echo "executable mode mismatch: $path" >&2
+                  fail=1
+                fi
+                ;;
+              100644)
+                if [ -L "$path" ]; then
+                  echo "file replaced by symlink: $path" >&2
+                  fail=1
+                elif [ -f "$path" ] && { [ "$(basename "$path")" = ".init" ] || cmp -s -n 2 <(printf '#!') "$path"; }; then
+                  echo "executable tracked as 100644: $path" >&2
+                  fail=1
+                fi
+                ;;
+            esac
+          done < "$modes"
+
+          exit "$fail"
+
+      - name: Check dojo structure and descriptions
+        run: |
+          fail=0
+          listed=$(mktemp)
+          trap 'rm -f "$listed"' EXIT
+
+          check_desc() {
+            local dir=$1 json=$2 label=$3
+            if [ "$(jq -r 'has("description")' <<< "$json")" = "true" ]; then
+              if [ -z "$(jq -r 'if (.description | type) == "string" then .description else "" end' <<< "$json" | tr -d '[:space:]')" ]; then
+                echo "empty inline description hides DESCRIPTION.md: $label" >&2
+                fail=1
+              fi
+              return
+            fi
+            if [ ! -f "$dir/DESCRIPTION.md" ] || [ -z "$(tr -d '[:space:]' < "$dir/DESCRIPTION.md")" ]; then
+              echo "missing or empty DESCRIPTION.md: $dir/DESCRIPTION.md" >&2
+              fail=1
+            fi
+          }
+
+          while IFS= read -r entry; do
+            mod=$(jq -r '.id // ""' <<< "$entry")
+            [ -n "$mod" ] || { echo "dojo.yml module missing id" >&2; fail=1; continue; }
+            echo "$mod" >> "$listed"
+            [ -f "$mod/module.yml" ] || { echo "missing $mod/module.yml" >&2; fail=1; continue; }
+
+            merged=$(jq -cn --argjson m "$(yq -o=json '.' "$mod/module.yml")" --argjson e "$entry" '($m // {}) * ($e // {})')
+            [ -n "$(jq -r '.name // ""' <<< "$merged")" ] || { echo "module $mod missing name" >&2; fail=1; }
+            check_desc "$mod" "$merged" "$mod"
+
+            seen=$(mktemp)
+            while IFS= read -r item; do
+              cid=$(jq -r '.id // ""' <<< "$item")
+              [ -n "$cid" ] || { echo "$mod: challenge missing id" >&2; fail=1; continue; }
+              if grep -Fxq -- "$cid" "$seen"; then
+                echo "duplicate challenge id: $mod/$cid" >&2
+                fail=1
+                continue
+              fi
+              echo "$cid" >> "$seen"
+              [ -n "$(jq -r '.name // ""' <<< "$item")" ] || { echo "$mod/$cid missing name" >&2; fail=1; }
+              [ -d "$mod/$cid" ] || { echo "missing directory: $mod/$cid" >&2; fail=1; continue; }
+
+              cjson='{}'
+              [ -f "$mod/$cid/challenge.yml" ] && cjson=$(yq -o=json '.' "$mod/$cid/challenge.yml")
+              check_desc "$mod/$cid" "$(jq -cn --argjson c "$cjson" --argjson i "$item" '($c // {}) * ($i // {})')" "$mod/$cid"
+            done < <(jq -c '(if .resources != null then .resources else (.challenges // []) end)[] | select(type == "object" and .type == "challenge")' <<< "$merged")
+            rm -f "$seen"
+          done < <(yq -o=json '.' dojo.yml | jq -c '(.modules // [])[]')
+
+          for yml in */module.yml; do
+            mod=${yml%/module.yml}
+            grep -Fxq -- "$mod" "$listed" || echo "::warning::unlisted module not in dojo.yml: $mod"
+          done
+
+          exit "$fail"
+
+      - name: Check .init and exec-suid permissions
+        run: |
+          fail=0
+          suid=$(mktemp)
+          execs=$(mktemp)
+          trap 'rm -f "$suid" "$execs"' EXIT
+
+          is_suid_bin() {
+            [ -f "$1" ] && cmp -s -n 20 <(printf '#!/usr/bin/exec-suid') "$1"
+          }
+
+          while IFS= read -r entry; do
+            mod=$(jq -r '.id // empty' <<< "$entry")
+            [ -n "$mod" ] && [ -f "$mod/module.yml" ] || continue
+            merged=$(jq -cn --argjson m "$(yq -o=json '.' "$mod/module.yml")" --argjson e "$entry" '($m // {}) * ($e // {})')
+            while IFS= read -r cid; do
+              dir="$mod/$cid"
+              [ -d "$dir" ] || continue
+              : > "$suid"
+              : > "$execs"
+              locked=0
+
+              if [ -f "$dir/.init" ]; then
+                ln=0
+                while IFS= read -r raw || [ -n "$raw" ]; do
+                  ln=$((ln + 1))
+                  line=${raw#"${raw%%[![:space:]]*}"}
+                  [ -z "$line" ] || [ "${line#\#}" != "$line" ] && continue
+                  line=${line%%#*}
+
+                  while IFS= read -r seg; do
+                    seg=${seg#"${seg%%[![:space:]]*}"}
+                    seg=${seg%"${seg##*[![:space:]]}"}
+                    [ -n "$seg" ] || continue
+
+                    if [[ "$seg" =~ (^|[[:space:]])chmod[[:space:]]+([^[:space:]]+)[[:space:]]+(.+)$ ]]; then
+                      mode=${BASH_REMATCH[2]}
+                      rest=${BASH_REMATCH[3]}
+                      if [[ "$mode" =~ ^[0-7]{3,4}$ ]]; then
+                        [[ "$mode" =~ ^[2367][0-7]{3}$ ]] && { echo "SGID $mode in $dir/.init:$ln" >&2; fail=1; }
+                        if [[ "$mode" =~ ^[4567][0-7]{3}$ ]]; then
+                          for a in $rest; do [[ "$a" == /challenge/* ]] && echo "${a#/challenge/}" >> "$suid"; done
+                        fi
+                        if [[ "$mode" =~ ^[0-7]?[1357][0-7]{2}$ ]]; then
+                          for a in $rest; do [[ "$a" == /challenge/* ]] && echo "${a#/challenge/}" >> "$execs"; done
+                        fi
+                        if [[ "$mode" == "0444" || "$mode" == "444" ]] && [[ "$rest" == *"{}"* ]]; then
+                          locked=1
+                          : > "$execs"
+                        fi
+                      else
+                        [[ "$mode" =~ (^|,)(g[+-=]*s|[ga]*\+s|\+s) ]] && { echo "SGID $mode in $dir/.init:$ln" >&2; fail=1; }
+                        if [[ "$mode" =~ (^|,)u\+s ]]; then
+                          for a in $rest; do [[ "$a" == /challenge/* ]] && echo "${a#/challenge/}" >> "$suid"; done
+                        fi
+                        if [[ "$mode" =~ (^|,)[augo]*\+x ]]; then
+                          for a in $rest; do [[ "$a" == /challenge/* ]] && echo "${a#/challenge/}" >> "$execs"; done
+                        fi
+                      fi
+                    fi
+
+                    if [ "$locked" -eq 1 ] && [[ "$seg" =~ ^((nohup|exec|setsid)[[:space:]]+)?/challenge/([^[:space:]]+) ]]; then
+                      rel=${BASH_REMATCH[3]}
+                      grep -Fxq -- "$rel" "$execs" || { echo "$dir/.init:$ln runs /challenge/$rel without chmod +x" >&2; fail=1; }
+                    fi
+                  done < <(awk '{ gsub(/&&|\|\||[;|]/, "\n"); print }' <<< "$line")
+                done < "$dir/.init"
+              fi
+
+              sort -u "$suid" -o "$suid"
+              while IFS= read -r rel; do
+                [ -n "$rel" ] || continue
+                if ! is_suid_bin "$dir/$rel"; then
+                  echo "SUID on missing or non-exec-suid target: $dir/$rel" >&2
+                  fail=1
+                fi
+              done < "$suid"
+
+              while IFS= read -r -d '' f; do
+                rel=${f#"$dir"/}
+                if is_suid_bin "$f" && ! grep -Fxq -- "$rel" "$suid"; then
+                  echo "exec-suid missing SUID chmod in $dir/.init: $rel" >&2
+                  fail=1
+                fi
+              done < <(find -L "$dir" -path '*/.git' -prune -o -type f -print0)
+            done < <(jq -r '(if .resources != null then .resources else (.challenges // []) end)[] | select(type == "object" and .type == "challenge") | .id // empty' <<< "$merged")
+          done < <(yq -o=json '.' dojo.yml | jq -c '(.modules // [])[]')
+
+          exit "$fail"
+
+      - name: Find changed files
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          elif [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
+            base="${{ github.event.before }}"
+          elif git rev-parse --verify origin/main >/dev/null 2>&1; then
+            base=$(git merge-base origin/main HEAD)
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            base=$(git rev-parse HEAD~1)
+          else
+            echo -e "has_py=false\nhas_md=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          py=()
+          md=()
+          while IFS= read -r -d '' f; do
+            [ -L "$f" ] || [ ! -f "$f" ] && continue
+            case "$f" in
+              *.py) py+=("$f") ;;
+              *.md) [[ "$f" != */* ]] && md+=("$f") ;;
+              *) [[ "$(head -n 1 "$f" 2>/dev/null || true)" == "#!"*python* ]] && py+=("$f") ;;
+            esac
+          done < <(git diff -z --name-only --diff-filter=ACMR "$base" HEAD)
+
+          if (( ${#py[@]} > 0 )); then
+            { echo "has_py=true"; echo "py<<__EOF__"; printf '%s\n' "${py[@]}"; echo "__EOF__"; } >> "$GITHUB_OUTPUT"
+          else
+            echo "has_py=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if (( ${#md[@]} > 0 )); then
+            { echo "has_md=true"; echo "md<<__EOF__"; printf '%s\n' "${md[@]}"; echo "__EOF__"; } >> "$GITHUB_OUTPUT"
+          else
+            echo "has_md=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ruff check
+        if: steps.changed.outputs.has_py == 'true'
+        uses: astral-sh/ruff-action@v4
+        with:
+          args: "check --target-version py314"
+          src: ${{ steps.changed.outputs.py }}
+
+      - name: Ruff format check
+        if: steps.changed.outputs.has_py == 'true'
+        uses: astral-sh/ruff-action@v4
+        with:
+          args: "format --check --target-version py314"
+          src: ${{ steps.changed.outputs.py }}
+
+      - name: Markdown lint
+        if: steps.changed.outputs.has_md == 'true'
+        env:
+          MD: ${{ steps.changed.outputs.md }}
+        run: |
+          mapfile -t files <<< "$MD"
+          echo "Linting ${#files[@]} guide(s)"
+          markdownlint-cli2 "${files[@]}"
