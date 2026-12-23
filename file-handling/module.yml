@@ -15,45 +15,24 @@ resources:
   - id: path-traversal
     name: One Level Up
     type: challenge
-    transfer:
-      module: server-side-exploitation
-      challenge: path-traversal
   - id: path-traversal-replace
     name: Double Take
     type: challenge
-    transfer:
-      module: server-side-exploitation
-      challenge: path-traversal-replace
   - id: path-traversal-absolute
     name: Absolutely
     type: challenge
-    transfer:
-      module: server-side-exploitation
-      challenge: path-traversal-absolute
   - id: path-traversal-strip
     name: Trim Reaper
     type: challenge
-    transfer:
-      module: server-side-exploitation
-      challenge: path-traversal-strip
   - type: header
     content: Archive Handling
   - id: archive-symlink
     name: Sticky Trickery
     type: challenge
-    transfer:
-      module: server-side-exploitation
-      challenge: archive-symlink
   - id: archive-slip
     name: Slippery Zippery
     type: challenge
-    transfer:
-      module: server-side-exploitation
-      challenge: archive-slip
   - id: archive-slip-core
     name: Humpty Dumpty
     type: challenge
-    transfer:
-      module: server-side-exploitation
-      challenge: archive-slip-core
     privileged: true
