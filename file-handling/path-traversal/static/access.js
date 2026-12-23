@@ -1,4 +1,4 @@
-export function setupAccess({ request, change, render, snapshot, openDialog, showNotice, showStatus, formatSize, setupPicker }) {
+export function setupAccess({ request, change, render, snapshot, openDialog, showNotice, showStatus, actionError, formatSize, setupPicker }) {
     const details = document.querySelector("#details-dialog");
     const fields = document.querySelector("#details-fields");
     const dialog = document.querySelector("#access-dialog");
@@ -91,6 +91,10 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
         else editor.draft.changes.delete(user);
     }
 
+    function removalOnly(user) {
+        return !editor.members && editor.permissions.has(user) && !editor.result.recipients.includes(user);
+    }
+
     function selectPerson(user) {
         const { draft, permissions, members } = editor;
         person.value = user;
@@ -103,13 +107,20 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
         role.value = changes?.role ?? existing?.role ?? editor.result.roles[0];
         share.checked = changes?.canShare ?? Boolean(existing?.canShare);
         read.checked = changes?.canReadConfidential ?? Boolean(existing?.canReadConfidential);
-        const removeOnly = existing && !members && !editor.result.recipients.includes(draft.user);
-        role.disabled = Boolean(removeOnly);
+        const removeOnly = removalOnly(draft.user);
+        role.disabled = removeOnly;
         personPicker.sync();
         rolePicker.sync();
-        share.disabled = Boolean(removeOnly);
+        share.disabled = removeOnly;
+        document.querySelector("#permission-hint").hidden = !removeOnly;
         remove.hidden = !existing;
-        save.hidden = Boolean(removeOnly);
+
+        if (existing) {
+            remove.textContent = members ? "Remove member" : "Remove direct access";
+            remove.setAttribute("aria-label", `${remove.textContent}: ${person.selectedOptions[0].label}`);
+        }
+
+        save.hidden = removeOnly;
         save.textContent = existing ? "Save changes" : members ? "Add member" : "Share";
         discard.hidden = !draft.user && !changes;
         formError.textContent = "";
@@ -135,7 +146,7 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
         }
 
         role.replaceChildren(...roles.map((value) => new Option(capitalize(value), value)));
-        person.replaceChildren(new Option("Choose…", ""));
+        person.replaceChildren(new Option("Choose a person", ""));
 
         for (const [id, label] of labels) {
             if (!eligible(id)) continue;
@@ -152,8 +163,8 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
 
         if (result.confidential && canEdit) {
             hint.textContent = result.recipients.length
-                ? "Only members who can read confidential files can receive this file."
-                : "No other members can read confidential files. A manager can change this in Manage members.";
+                ? "You can share this file only with members who can read confidential files."
+                : "No other members can read confidential files. A manager can grant access in Manage members.";
         }
 
         read.parentElement.hidden = !members;
@@ -177,7 +188,10 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
             entry.querySelector("[data-person]").textContent = label + (grant.user === me.id ? " (you)" : "");
             entry.querySelector("[data-privileges]").textContent = privileges.join(" · ");
             edit.hidden = !eligible(grant.user);
-            edit.setAttribute("aria-label", "Edit access for " + label);
+
+            if (removalOnly(grant.user)) edit.textContent = "Review";
+
+            edit.setAttribute("aria-label", `${edit.textContent} access for ${label}`);
 
             edit.addEventListener("click", () => {
                 status.textContent = "";
@@ -219,7 +233,7 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
             return;
         }
 
-        status.textContent = message || "Loading…";
+        status.textContent = message || (view.members ? "Loading members…" : "Loading access…");
 
         try {
             const result = await request(view.url);
@@ -239,7 +253,7 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
         } catch (failure) {
             if (view !== editor || !dialog.open) return;
 
-            error.textContent = failure.message;
+            error.textContent = actionError(failure, view.members ? "Couldn’t load members." : "Couldn’t load access settings.");
             retry.hidden = false;
             retry.focus();
         }
@@ -275,16 +289,19 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
         try {
             await change(url, method, data);
         } catch (failure) {
+            const reason = actionError(failure, members ? `Couldn’t update members of “${target.name}”.`
+                : `Couldn’t update access to “${target.name}”.`);
+
             if (dialog.open && editor.url === url) {
                 status.textContent = "";
                 controls.disabled = false;
 
                 if (controls.hidden) {
-                    error.textContent = failure.message;
+                    error.textContent = reason;
                     retry.hidden = false;
                     retry.focus();
                 } else {
-                    feedback.textContent = failure.message;
+                    feedback.textContent = reason;
 
                     if (document.activeElement === title) {
                         focused.focus();
@@ -292,7 +309,7 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
                     }
                 }
             } else {
-                showStatus(failure.message);
+                showStatus(reason);
             }
 
             return;
@@ -380,13 +397,18 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
 
         if (editor.members) data.canReadConfidential = read.checked;
 
-        update("POST", data, editor.members ? "Membership saved." : "Access saved.", formError);
+        const label = person.selectedOptions[0].label;
+        const message = editor.permissions.has(data.user) ? `Updated access for ${label}.`
+            : editor.members ? `Added ${label} as a member.` : `Shared with ${label}.`;
+        update("POST", data, message, formError);
     });
 
     remove.addEventListener("click", () => {
         if (!editor.permissions.has(person.value)) return;
 
-        update("DELETE", { user: person.value }, editor.members ? "Member removed." : "Direct access removed.", formError);
+        const label = person.selectedOptions[0].label;
+        const message = editor.members ? `Removed ${label} from this drive.` : `Removed direct access for ${label}.`;
+        update("DELETE", { user: person.value }, message, formError);
     });
 
     settings.addEventListener("change", (event) => {
@@ -404,7 +426,11 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
     settings.addEventListener("submit", (event) => {
         event.preventDefault();
         const key = event.target.dataset.setting;
-        update("PATCH", { [key]: editor.draft[key] }, "Settings saved.", event.target.querySelector("p"));
+        const enabled = editor.draft[key];
+        const message = key === "restricted"
+            ? (enabled ? "Restricted access turned on." : "Restricted access turned off.")
+            : (enabled ? "Marked as confidential." : "No longer marked as confidential.");
+        update("PATCH", { [key]: enabled }, message, event.target.querySelector("p"));
     });
 
     function editDrive(trigger, drive) {
@@ -468,18 +494,20 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
             if (dialog.open && editor.url === key + "/members") {
                 editor.target = snapshot().drives.find(({ id }) => id === editor.target.id);
                 name.textContent = editor.target.name;
-                status.textContent = "Drive renamed.";
+                status.textContent = "Shared drive renamed.";
             } else {
-                showNotice(creating ? "Shared drive created." : "Drive renamed.");
+                showNotice(creating ? "Shared drive created." : "Shared drive renamed.");
             }
         } catch (failure) {
+            const message = actionError(failure, creating ? "Couldn’t create the shared drive." : "Couldn’t rename the shared drive.");
+
             if (key === driveKey && driveDialog.open) {
-                driveError.textContent = failure.message;
+                driveError.textContent = message;
                 driveName.focus();
             } else if (dialog.open && editor.url === key + "/members") {
-                error.textContent = failure.message;
+                error.textContent = message;
             } else {
-                showStatus(failure.message);
+                showStatus(message);
             }
         } finally {
             saving.delete(key);

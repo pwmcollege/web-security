@@ -46,7 +46,7 @@
         {{ close_button() }}
     </div>
     <div class="mt-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
-        <p class="min-w-0 flex-1 truncate text-muted @max-3xs:basis-full"
+        <p class="min-w-0 flex-1 text-sm/normal wrap-anywhere text-muted @max-md:basis-full"
            id="access-name"></p>
         <button class="-mx-1.5 rounded-lg px-1.5 py-0.5 font-medium text-muted outline-ink hover:text-ink focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                 id="rename-drive"
@@ -91,13 +91,16 @@
                        type="checkbox">
                 Can read confidential files
             </label>
+            <p class="mt-2 text-sm/normal text-muted"
+               id="permission-hint"
+               hidden>You can remove direct access, but you can’t change this person’s role.</p>
             <p class="mt-2 text-sm/normal text-danger empty:hidden"
                id="permission-error"
                role="alert"></p>
             <div class="mt-3 flex flex-wrap justify-end gap-2">
                 <button class="destructive me-auto min-h-11 max-w-full rounded-full px-4 text-sm font-medium motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                         id="permission-remove"
-                        type="button">Remove</button>
+                        type="button"></button>
                 <button class="min-h-11 max-w-full rounded-full bg-field px-4 text-sm font-medium outline-ink hover:bg-edge motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                         id="permission-discard"
                         type="button">Discard</button>
@@ -110,7 +113,7 @@
             id="access-list-title"></h3>
         <ul id="access-list" aria-labelledby="access-list-title">
         </ul>
-        <p class="mt-2 text-sm/normal text-muted" id="access-empty">No one has direct access.</p>
+        <p class="mt-2 text-sm/normal text-muted" id="access-empty"></p>
         <div class="mt-3 border-t border-rule pt-2" id="access-settings">
 
             {% for key, label in [('restricted', 'Restricted access'), ('confidential', 'Confidential')] %}
@@ -137,9 +140,9 @@
 
 <template id="access-row">
     <li class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-rule py-3 text-sm/normal not-first:border-t">
-        <div class="me-auto min-w-0">
+        <div class="min-w-0 flex-1 @max-3xs:basis-full">
             <p class="font-medium" data-person></p>
-            <p class="text-muted" data-privileges></p>
+            <p class="mt-0.5 text-xs/normal text-muted" data-privileges></p>
         </div>
         <button class="-mx-1.5 rounded-lg px-1.5 py-0.5 font-medium text-muted outline-ink hover:text-ink focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                 type="button">Edit</button>

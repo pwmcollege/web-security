@@ -59,7 +59,7 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
     month: "short", day: "numeric", year: "numeric",
 });
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const parentFolderOption = { name: "../" };
+const parentFolderOption = { name: "Up one level" };
 const anchored = CSS.supports("position-area: bottom center") && "showPopover" in actions;
 const drafts = new Map();
 const saving = new Set();
@@ -100,6 +100,7 @@ const workspace = {
     openDialog,
     showNotice,
     showStatus,
+    actionError,
     formatSize,
     setupPicker,
     showPreview,
@@ -115,7 +116,7 @@ async function driveFetch(url, options) {
 
     if (!response.ok) {
         const { error } = await response.json().catch(() => ({}));
-        throw Object.assign(new Error(error || "That request didn’t go through."), { status: response.status });
+        throw Object.assign(new Error(error), { status: response.status });
     }
 
     return response;
@@ -125,6 +126,10 @@ async function driveRequest(url, options) {
     const response = await driveFetch(url, options);
 
     return response.json();
+}
+
+function actionError(error, message) {
+    return error.status && error.message ? `${message} ${error.message}` : message;
 }
 
 function applyEntries(result) {
@@ -311,9 +316,14 @@ function fileRow(item) {
     const modified = isDrive ? "" : dateFormat.format(item.modified);
     const size = item.kind === "file" ? formatSize(item.size) : "";
     const state = itemState(item);
+    const dot = item.kind === "file" ? item.name.lastIndexOf(".") : -1;
+    const split = dot > 0 && dot < item.name.length - 1 ? dot : item.name.length;
+    const [stem, extension] = entry.querySelector("[data-name]").children;
+
     entry.dataset.entryId = item.id;
     entry.querySelector("i").dataset.lucide = fileIcon(item);
-    entry.querySelector("[data-name]").textContent = item.name;
+    stem.textContent = item.name.slice(0, split);
+    extension.textContent = item.name.slice(split);
     entry.querySelector("[data-state]").textContent = state;
     entry.querySelector("[data-modified]").textContent = modified;
     entry.querySelector("[data-size]").textContent = size || "—";
@@ -399,12 +409,12 @@ function folderEntries(parent) {
     return items.sort((a, b) => Number(a.kind === "file") - Number(b.kind === "file") || collator.compare(a.name, b.name));
 }
 
-function emptyMessage() {
-    if (trail.length) return trail.at(-1).kind === "drive" ? "This drive is empty." : "This folder is empty.";
+function emptyMessage(folder) {
+    if (folder) return folder.kind === "drive" ? "This drive is empty." : "This folder is empty.";
 
-    if (view.value === "drives") return "You have no shared drives.";
+    if (view.value === "drives") return "No shared drives.";
 
-    if (view.value === "shared") return "Nothing has been shared with you.";
+    if (view.value === "shared") return "No shared files or folders.";
 
     return "Your drive is empty.";
 }
@@ -440,12 +450,14 @@ function render() {
     pathBase.textContent = [viewName(), ...trail.map((item) => item.name)].join(" / ");
     renderBreadcrumbs();
 
-    document.querySelector("#file-columns").hidden = driveList;
+    document.querySelector("#file-columns").hidden = driveList || !items.length;
     rows.replaceChildren(...items.map(fileRow));
     renderIcons(rows);
     fileList.hidden = !items.length;
     empty.hidden = Boolean(items.length);
-    empty.querySelector("p").textContent = emptyMessage();
+    empty.querySelector("p").textContent = emptyMessage(trail.at(-1));
+    document.querySelector("#empty-hint").textContent = driveList ? "Create a drive, then add members."
+        : writable ? "Upload a file or create a folder." : "";
 
     if (focused) (rowControl(focused) ?? goToTrigger).focus({ preventScroll: true });
 
@@ -493,7 +505,7 @@ function resolvePath(path) {
     const route = path.startsWith("/") ? [] : [...trail];
 
     for (const segment of path.split("/").filter(Boolean)) {
-        if (route.at(-1)?.kind === "file") throw new Error("That path goes through a file.");
+        if (route.at(-1)?.kind === "file") throw new Error("A file can’t contain other items.");
 
         if (segment === ".") continue;
 
@@ -514,7 +526,7 @@ function resolvePath(path) {
         route.push(matches[0]);
     }
 
-    if (path.endsWith("/") && route.at(-1)?.kind === "file") throw new Error("That path points to a file.");
+    if (path.endsWith("/") && route.at(-1)?.kind === "file") throw new Error("Remove the last slash to open this file.");
 
     return route;
 }
@@ -547,7 +559,7 @@ function refreshPathSuggestions(active) {
         pathSuggestions = folderEntries(folder)
             .filter((item) => item.name.toLowerCase().includes(term));
 
-        if (!pathSuggestions.length) feedback = fragment ? "No matches." : "This folder is empty.";
+        if (!pathSuggestions.length) feedback = fragment ? "No matches." : emptyMessage(folder);
 
         if (folder && !fragment) pathSuggestions.unshift(parentFolderOption);
     } catch (error) {
@@ -571,7 +583,6 @@ function refreshPathSuggestions(active) {
         label.textContent = item.name;
 
         if (item === parentFolderOption) {
-            option.setAttribute("aria-label", "Parent folder (../)");
             const up = icon("arrow-right");
             up.classList.add("-rotate-90");
             option.append(up, label);
@@ -937,12 +948,12 @@ async function download(item, trigger) {
             feedback.className = "mt-2 basis-full text-sm/normal font-normal wrap-anywhere text-danger";
             feedback.setAttribute("role", "alert");
             feedback.setAttribute("data-download-error", "");
-            feedback.textContent = error.message;
+            feedback.textContent = actionError(error, "Couldn’t download this version.");
             trigger.after(feedback);
 
             if (document.activeElement === trigger) feedback.scrollIntoView({ block: "nearest" });
         } else {
-            showStatus(`Couldn’t download “${item.name}” (version ${item.version}). ${error.message}`, true, () => {
+            showStatus(actionError(error, `Couldn’t download version ${item.version} of “${item.name}”.`), true, () => {
                 showStatus();
                 download(item);
             });
@@ -979,7 +990,7 @@ async function loadPreview(item) {
     const isText = item.mime.startsWith("text/") || /\.(md|txt|csv|json)$/i.test(item.name);
 
     if (!isImage && !isText) {
-        previewStatus.textContent = "Preview unavailable.";
+        previewStatus.textContent = "No preview for this file type. Download the file to open it.";
 
         return;
     }
@@ -1008,18 +1019,18 @@ async function loadPreview(item) {
         } else {
             content = document.createElement("pre");
             content.className = "whitespace-pre-wrap wrap-anywhere";
-            content.textContent = await blob.slice(0, 65536).text() + (partial ? "\n…" : "");
+            content.textContent = await blob.slice(0, 65536).text();
         }
 
         if (signal.aborted) return;
 
-        previewStatus.textContent = "";
+        previewStatus.textContent = partial && !isImage ? "Showing the first 64 KiB. Download the file to read the rest." : "";
         previewBody.replaceChildren(content);
     } catch {
         if (signal.aborted) return;
 
         clearPreview();
-        previewError.textContent = "Couldn’t load this file.";
+        previewError.textContent = "Couldn’t load the preview.";
         retryPreview.hidden = false;
     }
 }
@@ -1059,9 +1070,11 @@ function showEdit(item, trigger) {
 function showDelete(item, trigger) {
     deleteItem = item;
     deleteError.hidden = true;
-    document.querySelector("#delete-description").textContent = item.kind === "file"
-        ? "Delete “" + item.name + "” from Drive?"
-        : "Delete “" + item.name + "” and everything inside it?";
+    const file = item.kind === "file";
+    document.querySelector("#delete-title").textContent = file ? "Delete file?" : "Delete folder?";
+    document.querySelector("#delete-description").textContent = file
+        ? `This deletes all versions of “${item.name}”.`
+        : `This deletes “${item.name}” and everything inside it.`;
     openDialog(deleteDialog, trigger);
 }
 
@@ -1089,9 +1102,9 @@ async function uploadFiles(files, item) {
     try {
         await changeEntries("./api/upload", "POST", data);
         render();
-        showNotice("Uploaded to " + item.name + ".");
+        showNotice(`Uploaded ${files.length} ${files.length === 1 ? "file" : "files"} to “${item.name}”.`);
     } catch (error) {
-        showStatus(error.message, true, () => uploadFiles(files, destinationItem(target)));
+        showStatus(actionError(error, `Couldn’t upload to “${item.name}”.`), true, () => uploadFiles(files, destinationItem(target)));
     } finally {
         uploading = false;
         upload.disabled = !currentLocation()?.canEdit;
@@ -1185,7 +1198,7 @@ stage.addEventListener("drop", (event) => {
     const transfer = event.dataTransfer;
 
     if (Array.from(transfer.items).some((item) => item.webkitGetAsEntry?.()?.isDirectory)) {
-        showStatus("Drop files to upload them.");
+        showStatus("Nothing uploaded. Drop files without folders.");
 
         return;
     }
@@ -1373,7 +1386,13 @@ editForm.addEventListener("submit", async (event) => {
 
     const name = entryName.value.trim();
 
-    if (!name || name === "." || name === ".." || /[/\\]/.test(name)) {
+    if (name === "." || name === "..") {
+        showFormError("A name can’t be just one or two periods.", true);
+
+        return;
+    }
+
+    if (!name || /[/\\]/.test(name)) {
         showFormError(name ? "Enter a name without slashes." : "Enter a name.", true);
 
         return;
@@ -1408,10 +1427,12 @@ editForm.addEventListener("submit", async (event) => {
 
         showNotice(rename ? "Renamed to “" + name + "”." : "Folder created.");
     } catch (error) {
+        const message = actionError(error, rename ? `Couldn’t rename “${rename.name}”.` : "Couldn’t create the folder.");
+
         if (editDialog.open && key === draftKey) {
-            showFormError(error.message, error.status === 400 || error.status === 409);
+            showFormError(message, error.status === 400 || error.status === 409);
         } else {
-            showStatus(error.message);
+            showStatus(message);
         }
     } finally {
         saving.delete(key);
@@ -1436,13 +1457,15 @@ deleteButton.addEventListener("click", async () => {
 
         if (item === deleteItem) deleteDialog.close();
 
-        showNotice("Item deleted.");
+        showNotice(item.kind === "file" ? "File deleted." : "Folder deleted.");
     } catch (error) {
+        const message = actionError(error, `Couldn’t delete “${item.name}”.`);
+
         if (deleteDialog.open && item === deleteItem) {
             deleteError.hidden = false;
-            deleteError.textContent = error.message;
+            deleteError.textContent = message;
         } else {
-            showStatus(error.message);
+            showStatus(message);
         }
     } finally {
         deleteButton.removeAttribute("aria-disabled");

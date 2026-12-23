@@ -1,5 +1,5 @@
 export function setupHistory({
-    change, sync, render, snapshot, openDialog, showNotice, showStatus, formatSize, showPreview, download,
+    change, sync, render, snapshot, openDialog, showNotice, showStatus, actionError, formatSize, showPreview, download,
 }) {
     const historyDialog = document.querySelector("#history-dialog");
     const title = document.querySelector("#history-title");
@@ -26,10 +26,10 @@ export function setupHistory({
         const [preview, save] = row.querySelectorAll("button");
         row.querySelector("[data-version]").textContent = `Version ${version}` + (index ? "" : " (current)");
         row.querySelector("[data-size]").textContent = formatSize(size);
-        row.querySelector("[data-author]").textContent = `By ${author} on ${timestamp.format(modified)}`;
+        row.querySelector("[data-author]").textContent = `${author} · ${timestamp.format(modified)}`;
 
         for (const button of [preview, save]) {
-            button.setAttribute("aria-label", `${button.textContent} for version ${version}`);
+            button.setAttribute("aria-label", `${button.textContent} version ${version}`);
         }
 
         preview.setAttribute("aria-haspopup", "dialog");
@@ -77,7 +77,7 @@ export function setupHistory({
 
             if (!message) historyStatus.textContent = "";
 
-            historyError.textContent = error.message;
+            historyError.textContent = actionError(error, "Couldn’t load version history.");
             retryVersions.hidden = false;
         }
     }
@@ -123,10 +123,10 @@ export function setupHistory({
                 showNotice(`Uploaded a new version of “${name}”.`);
             }
         } catch (error) {
-            uploads.set(id, { file, error: `Couldn’t upload “${file.name}”. ${error.message}` });
+            uploads.set(id, { file, error: actionError(error, `Couldn’t upload “${file.name}”.`) });
 
             if (historyDialog.open && historyItem.id === id) historyStatus.textContent = "";
-            else showStatus(error.message);
+            else showStatus(`Couldn’t upload a new version of “${name}”. Open Version history to retry.`);
         } finally {
             if (historyDialog.open && historyItem.id === id) {
                 updateUpload();
