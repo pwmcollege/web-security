@@ -1,3 +1,3 @@
-An empty directory seems like a good place to unpack an archive, since there's nothing in it to overwrite. You saw earlier how Linux looks up a relative pathname starting in a directory you choose. The extractor uses that same lookup for each file, and this time the result determines where it will write the bytes from the archive.
+Unpacking a stranger's archive sounds harmless when you give it a scratch folder. Do the work, grab the files, and delete the folder later. Any mess stays in the box!
 
-If a pathname resolves outside the extraction directory, even an archive unpacked into an empty folder can overwrite a file elsewhere. This form of path traversal is called *Zip Slip*. The person who packed the archive already supplied the contents, so if they can also choose the destination, they have an *arbitrary file write*.
+An archive doesn't just list bare filenames, though. Every entry carries a *path*, and the extractor resolves that path to decide where to write the bytes. When an entry writes outside the extraction folder, unpacking turns into an *arbitrary file write*. That flaw is called *Zip Slip*. (Despite the name, it hits `tar` archives too!)

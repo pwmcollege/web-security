@@ -1,1 +1,3 @@
-You copy a handout's filename straight from the syllabus and still get “file not found” because you picked up a space at the end. Linux treats that space as part of the name, so a developer might trim whitespace before the lookup to spare you the trouble of spotting it. This time the developer trims a different set of characters from either end of the filename, expecting that whatever file Linux opens will be somewhere in `handouts`.
+User input is often messy around the edges. A stray space at the start or end of a name can break a lookup, even when the rest of the text looks right. Developers routinely trim unwanted characters off the front and back before using a string.
+
+The same habit shows up in path filters. The server strips unwanted characters from both ends and passes the result to the filesystem. Since ordinary names come out clean, the app assumes the lookup stays inside its folder.
