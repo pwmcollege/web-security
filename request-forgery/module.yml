@@ -1,10 +1,5 @@
 name: Request Forgery
-visibility:
-  start: "2067-06-07T00:00:00-07:00"
-privileged: true
 resources:
-  - type: header
-    content: Cookies
   - type: header
     content: Cross-Site
   - type: header

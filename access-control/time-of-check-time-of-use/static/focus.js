@@ -1,0 +1,1 @@
+../../../file-handling/path-traversal/static/focus.js
