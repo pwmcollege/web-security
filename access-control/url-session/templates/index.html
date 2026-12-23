@@ -6,7 +6,8 @@
         <details class="account-menu group/account not-open:details-content:opacity-0 motion-safe:details-content:transition-all motion-safe:details-content:transition-discrete motion-safe:details-content:duration-150 motion-safe:details-content:ease-out">
             <summary class="group inline-flex size-11 list-none items-center justify-center rounded-full [&::-webkit-details-marker]:hidden"
                      title="{{ me }}">
-                <span class="inline-grid size-9 flex-none place-items-center rounded-full bg-field text-xs/normal font-semibold tracking-tight text-ink/75 group-hover:bg-edge group-hover:text-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ username[:1]|upper }}</span>
+                <span aria-hidden="true"
+                      class="inline-grid size-9 flex-none place-items-center rounded-full bg-field text-xs/normal font-semibold tracking-tight text-ink/75 group-hover:bg-edge group-hover:text-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ username[:1]|upper }}</span>
                 <span class="sr-only">Account for {{ username }}</span>
             </summary>
             <div class="account-popover motion-safe:group-open/account:animate-popover-in">
@@ -56,13 +57,13 @@
             aria-describedby="forward-subject"
             class="fixed inset-0 m-auto w-full max-w-sm overflow-y-auto rounded-3xl border border-edge bg-white text-ink shadow-floating backdrop:bg-ink/30">
         <form method="post"
-              class="px-6 py-4 @max-xs:px-3 @max-3xs:px-2 @max-3xs:py-2">
+              class="px-6 py-4 @max-md:px-3 @max-3xs:px-2 @max-3xs:py-2">
             <div class="flex items-center justify-between gap-2 @max-3xs:gap-1">
                 <h2 id="forward-title"
                     class="min-w-0 text-xl/tight font-bold tracking-tight wrap-anywhere @max-3xs:text-base/tight">Forward</h2>
                 <button type="button"
                         data-close
-                        aria-label="Close forward"
+                        aria-label="Close"
                         title="Close"
                         class="group/close -me-2 inline-grid size-11 flex-none place-items-center rounded-full text-muted hover:text-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:me-0">
                     <span class="grid size-9 place-items-center rounded-full group-hover/close:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon("x") }}</span>
@@ -73,11 +74,12 @@
             <p id="forward-attachments"
                data-attachments
                class="mt-1 text-sm/normal text-muted wrap-anywhere"
-               hidden>Attachments won’t be forwarded.</p>
+               hidden>Attachments won't be forwarded.</p>
             <label class="mt-4 mb-1.5 block text-sm text-ink/75" for="forward-to">To</label>
-            <input class="w-full rounded-2xl border border-muted/75 px-3.5 py-2.5 focus:border-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+            <input class="w-full rounded-2xl border border-muted/75 px-3.5 py-2.5 focus:border-ink outline-ink placeholder:text-muted motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                    type="text"
                    id="forward-to"
+                   placeholder="Username"
                    aria-errormessage="forward-error"
                    name="to"
                    autocomplete="off"
@@ -92,7 +94,7 @@
             <div class="mt-4 flex flex-wrap items-center justify-end gap-2">
                 <span role="status" class="text-sm/normal text-muted wrap-anywhere"></span>
                 <button type="submit"
-                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm/normal font-medium text-white hover:bg-ink/85 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:px-1.5 @max-3xs:[&_.icon]:hidden">{{ icon("send") }}Send</button>
+                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm/normal font-medium text-white hover:bg-ink/85 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:px-1.5 @max-sm:[&_.icon]:hidden">{{ icon("send") }}Send</button>
             </div>
         </form>
     </dialog>
@@ -101,7 +103,7 @@
             aria-labelledby="compose-title"
             class="fixed inset-0 m-auto w-full max-w-lg flex-col overflow-y-auto scroll-py-2 open:flex rounded-3xl border border-edge bg-white text-ink shadow-floating backdrop:bg-ink/30">
         <form id="compose-form"
-              class="flex min-h-0 max-h-144 flex-col px-6 py-4 @max-xs:px-3 @max-3xs:px-2 @max-3xs:py-2"
+              class="flex min-h-0 max-h-144 flex-col px-6 py-4 @max-md:px-3 @max-3xs:px-2 @max-3xs:py-2"
               action="./api/drafts"
               method="post"
               enctype="multipart/form-data"
@@ -111,7 +113,7 @@
                     class="min-w-0 text-xl/tight font-bold tracking-tight wrap-anywhere @max-3xs:text-lg">New message</h2>
                 <button type="button"
                         data-close
-                        aria-label="Close compose"
+                        aria-label="Close"
                         title="Close"
                         class="group/close -me-2 inline-grid size-11 flex-none place-items-center rounded-full text-muted hover:text-ink outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:me-0">
                     <span class="grid size-9 place-items-center rounded-full group-hover/close:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">{{ icon("x") }}</span>
@@ -130,20 +132,19 @@
                                type="text"
                                autocomplete="off"
                                class="w-full min-w-0 appearance-none rounded-none border-0 bg-transparent py-3 shadow-none focus-visible:outline-none placeholder:text-muted placeholder:opacity-100 @max-xs:block @max-xs:py-1.5"
-                               {% if name == "to" %}placeholder="Recipient" autocapitalize="none" spellcheck="false" required autofocus{% endif %}>
+                               {% if name == "to" %}placeholder="Username" autocapitalize="none" spellcheck="false" required autofocus{% endif %}>
                     </div>
                 {% endfor %}
-                <textarea name="body"
-                          aria-label="Message body"
-                          placeholder="Write your message…"
-                          class="mt-2.5 block min-h-24 w-full resize-none appearance-none rounded-none border-0 border-b border-rule bg-transparent pt-2 pb-3.5 leading-relaxed shadow-none focus-visible:outline-none placeholder:text-muted placeholder:opacity-100 focus:-mb-px focus:border-b-2 focus:border-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:min-h-16"></textarea>
+                <label for="body" class="mt-3 block text-sm/normal text-muted">Message</label>
+                <textarea id="body"
+                          name="body"
+                          class="block min-h-24 w-full resize-none appearance-none rounded-none border-0 border-b border-rule bg-transparent pt-1.5 pb-3.5 leading-relaxed shadow-none focus-visible:outline-none focus:-mb-px focus:border-b-2 focus:border-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:min-h-16"></textarea>
                 <div class="mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
                     <span class="text-sm font-medium">Attachments</span>
                     <a role="button"
                        tabindex="0"
                        data-browse
-                       aria-label="Browse for attachments"
-                       class="ms-auto -me-1.5 inline-flex min-h-7 shrink-0 cursor-pointer items-center rounded-lg px-1.5 py-0.5 text-sm font-medium text-muted no-underline not-aria-disabled:hover:text-ink aria-disabled:cursor-wait aria-disabled:opacity-55 outline-ink focus-visible:-outline-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">Browse</a>
+                       class="ms-auto -me-1.5 inline-flex min-h-7 shrink-0 cursor-pointer items-center rounded-lg px-1.5 py-0.5 text-sm font-medium text-muted no-underline not-aria-disabled:hover:text-ink aria-disabled:cursor-wait aria-disabled:opacity-55 outline-ink focus-visible:-outline-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">Attach files</a>
                     <input type="file"
                            id="files"
                            name="files"
@@ -176,16 +177,16 @@
                role="alert"
                hidden></p>
 
-            <div class="flex flex-none flex-wrap items-center justify-between gap-2 pt-3 pb-2 @max-3xs:gap-1 @max-3xs:pt-1.5">
+            <div class="flex flex-none flex-wrap items-center justify-end gap-2 pt-3 pb-2 @max-3xs:gap-1 @max-3xs:pt-1.5">
                 <a role="button"
                    tabindex="0"
                    data-discard
-                   class="-mx-1.5 inline-flex min-h-7 shrink-0 cursor-pointer items-center rounded-lg px-1.5 py-0.5 text-sm font-medium text-danger no-underline not-aria-disabled:hover:text-danger/80 aria-disabled:cursor-wait aria-disabled:opacity-55 outline-danger motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">Discard</a>
+                   class="-ms-1.5 me-auto inline-flex min-h-7 shrink-0 cursor-pointer items-center rounded-lg px-1.5 py-0.5 text-sm font-medium text-danger no-underline not-aria-disabled:hover:text-danger/80 aria-disabled:cursor-wait aria-disabled:opacity-55 outline-danger motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">Discard</a>
                 <button type="button"
                         data-save
-                        class="ms-auto min-h-11 rounded-full bg-field px-4 text-sm font-medium hover:bg-edge outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">Save draft</button>
+                        class="min-h-11 rounded-full bg-field px-4 text-sm font-medium hover:bg-edge outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">Save draft</button>
                 <button type="submit"
-                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm/normal font-medium text-white hover:bg-ink/85 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:px-1.5 @max-3xs:[&_.icon]:hidden">{{ icon("send") }}Send</button>
+                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm/normal font-medium text-white hover:bg-ink/85 outline-ink motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out @max-3xs:px-1.5 @max-sm:[&_.icon]:hidden">{{ icon("send") }}Send</button>
             </div>
         </form>
     </dialog>

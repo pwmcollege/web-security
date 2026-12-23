@@ -160,7 +160,7 @@ if (compose) {
             if (!response.ok) throw new Error();
             location.assign(logout.dataset.login);
         } catch (failure) {
-            showNotice(failure.code === "owner_changed" ? failure.message : "Couldn’t log out. Try again.");
+            showNotice(failure.code === "owner_changed" ? failure.message : "Couldn't log out. Try again.");
         }
     });
 
@@ -286,7 +286,7 @@ if (compose) {
                 }
             } catch (failure) {
                 if (location.hash !== hash) return;
-                showNotice(failure.code === "owner_changed" ? failure.message : "Couldn’t open this message.");
+                showNotice(failure.code === "owner_changed" ? failure.message : "Couldn't open this message.");
             }
         }
 
@@ -386,14 +386,17 @@ if (compose) {
                 const count = filtered.content.querySelectorAll(".message-row").length;
                 const badge = filtered.content.querySelector(".folder[aria-current] span");
                 badge.textContent = count;
-                badge.setAttribute("aria-label", `${count} messages`);
+                badge.setAttribute("aria-label", `${count} ${count === 1 ? "message" : "messages"}`);
 
                 if (!count) {
                     const empty = filtered.content.querySelector("[data-empty]");
+                    const detail = filtered.content.querySelector("[data-empty-detail]");
+                    const message = "No matching messages.";
+                    empty.querySelector("span").textContent = message;
+                    detail.querySelector("p").textContent = message;
                     empty.hidden = false;
-                    empty.querySelector("span").textContent = "No matching messages.";
+                    detail.hidden = false;
                     empty.parentElement.classList.add("@max-3xl:flex", "@max-3xl:flex-1", "@max-3xl:flex-col");
-                    filtered.content.querySelector("[data-empty-detail]").hidden = false;
                 }
 
                 filtered.dataset.query = query;
@@ -415,7 +418,7 @@ if (compose) {
             }
         } catch (failure) {
             if (!controller.signal.aborted) {
-                showNotice(failure.code === "owner_changed" ? failure.message : "Couldn’t search your inbox. Try again.", searchInbox);
+                showNotice(failure.code === "owner_changed" ? failure.message : "Couldn't search your inbox.", searchInbox);
             }
         }
     }
@@ -451,7 +454,7 @@ if (compose) {
             return true;
         } catch (failure) {
             if (!controller.signal.aborted) {
-                const message = failure.code === "owner_changed" ? failure.message : "Couldn’t refresh this mailbox.";
+                const message = failure.code === "owner_changed" ? failure.message : "Couldn't refresh this mailbox.";
                 showNotice(outcome ? `${outcome} ${message}` : message, refreshMailbox);
             }
 
@@ -570,7 +573,15 @@ if (compose) {
         } catch (failure) {
             if ((automatic || action === "unread") && readCopy === id) readCopy = null;
             if (failure.code === "draft_changed") await refreshMailbox();
-            showNotice(failure.code ? failure.message : "Couldn’t update the message. Try again.");
+
+            const message = {
+                read: "Couldn't mark this message as read.",
+                unread: "Couldn't mark this message as unread.",
+                archive: "Couldn't archive this message.",
+                restore: "Couldn't move this message to Inbox.",
+                delete: draftRow ? "Couldn't discard this draft." : "Couldn't delete this message.",
+            }[action];
+            showNotice(failure.code ? failure.message : `${message} Try again.`);
         } finally {
             pendingMessages.delete(id);
             const button = workspace.querySelector(trigger);
@@ -695,7 +706,7 @@ if (compose) {
     function openForward(article) {
         forwardForm.reset();
         forwardForm.action = `./api/mail/${article.dataset.message}/forward`;
-        forwardSubject.textContent = article.dataset.subject || "(no subject)";
+        forwardSubject.textContent = article.dataset.subject || "No subject";
         forwardSubject.title = forwardSubject.textContent;
         attachmentWarning.hidden = !article.querySelector("[data-attachment]");
         forward.setAttribute("aria-describedby", attachmentWarning.hidden ? "forward-subject" : "forward-subject forward-attachments");
@@ -738,7 +749,7 @@ if (compose) {
 
             finishSent(forward, "Message forwarded.");
         } catch (failure) {
-            forwardError.textContent = failure.code ? failure.message : "Couldn’t confirm delivery. Check Sent before trying again.";
+            forwardError.textContent = failure.code ? failure.message : "Check Sent before forwarding again. The message may have gone through.";
             forwardError.hidden = false;
         } finally {
             forwardStatus.textContent = "";
@@ -832,11 +843,11 @@ if (compose) {
             }
 
             error.textContent = failure.code === "owner_changed" ? failure.message : {
-                send: "Delivery could not be confirmed. Retry Send to check this message.",
-                save: "Save could not be confirmed. Retry Save draft before editing.",
-                remove: "Removal could not be confirmed. Retry Remove for this attachment.",
-                discard: "Discard could not be confirmed. Retry Discard for this draft.",
-            }[uncertain] || failure.message || "Couldn’t update the draft. Try again.";
+                send: "The message may have been sent. Select Send again to check.",
+                save: `Your changes may not be saved. Select ${form.querySelector("[data-save]").textContent} again before editing.`,
+                remove: "The file may still be attached. Select Remove again.",
+                discard: "The draft may still be in Drafts. Select Discard again.",
+            }[uncertain] || failure.message || "Couldn't update the draft. Try again.";
             error.hidden = false;
             error.scrollIntoView({ block: "nearest" });
         } finally {
@@ -897,10 +908,10 @@ if (compose) {
         draft.uploads = uploads;
         draft.attachments = [];
         uncertain = "";
-        const reason = sent ? "This draft was already sent in another tab." : "This draft changed in another tab.";
+        const reason = sent ? "This draft was already sent." : "This draft changed elsewhere.";
         const missing = attachments.map(item => item.name).join(", ");
-        conflict.querySelector("p").textContent = `${reason} Your edits were not sent. Save them as a new draft or discard this copy.`
-            + (missing ? ` Previously saved attachments must be reattached: ${missing}.` : "");
+        conflict.querySelector("p").textContent = `${reason} Save your edits as a new draft or discard this copy.`
+            + (missing ? ` Reattach these files: ${missing}.` : "");
         conflict.querySelector("button").hidden = sent;
         conflict.hidden = false;
         updateFiles();
@@ -908,12 +919,12 @@ if (compose) {
     }
 
     conflict.querySelector("button").addEventListener("click", async () => {
-        if (!window.confirm("Discard these local edits and reopen the latest saved draft?")) return;
+        if (!window.confirm("Discard your edits and reopen the latest draft?")) return;
 
         const latest = await withDraft(async () => {
-            if (!await refreshMailbox()) throw new Error("Couldn’t refresh the latest draft. Your edits are still here.");
+            if (!await refreshMailbox()) throw new Error("Couldn't load the latest draft. You still have your edits.");
             const latest = source.querySelector('template[data-folder="drafts"]').content.querySelector(`article[data-message="${draft.conflict}"]`);
-            if (!latest) throw new Error("This draft is no longer in Drafts. Your edits are still here.");
+            if (!latest) throw new Error("Couldn't find the saved draft. You still have your edits.");
             compose.close();
             showMailbox("drafts", draft.conflict, "push", "message");
             return workspace.querySelector("article:not([hidden])");
@@ -970,7 +981,7 @@ if (compose) {
         if (busy || (uncertain && uncertain !== "save")) return;
 
         if (draft.conflict) {
-            if (window.confirm("Close and discard your unsaved draft edits?")) dismissDraft();
+            if (window.confirm("Discard your edits and close this draft?")) dismissDraft();
             return;
         }
 

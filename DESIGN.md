@@ -21,24 +21,36 @@ classes; never build a class from fragments. Name utilities, properties, and
 containers by role, not product.
 
 Committed CDN assets must load from `https://cdn.internal/` on internal hosts
-and the relative `./assets/` proxy elsewhere. This includes `fonts/geist.css`,
-`tailwind/tailwind.min.js`, `lucide/lucide.min.js`, and `motion/motion.min.js`.
+and the relative `./assets/` proxy elsewhere. Append these paths to either base:
+
+```text
+fonts/geist.css
+tailwind/tailwind.min.js
+lucide/lucide.min.js
+motion/motion.min.js
+```
+
 Public CDNs are for local prototypes only.
 
-## Theme and shape
+## Typography
 
-- White canvas, Geist sans-serif, whitespace, and functional copy. No slogans,
-  filler badges, or decorative footers. Reserve shadows for floating surfaces.
+Use Geist sans-serif and functional copy. No slogans, filler badges, or
+decorative footers.
 
+## Colors
+
+- Use a white canvas and whitespace. Reserve shadows for floating surfaces.
 - Palette: `ink`, `muted`, `field`, `edge`, `rule`, `danger`, `danger-surface`.
   Derive shades with opacity, e.g., `text-ink/75` or `hover:bg-field/55`.
 
 - Include the theme partial in `<style type="text/tailwindcss">`: tokens in
   `@theme`, element defaults in `@layer base`, reusable components in the
   partial, layout utilities in markup. Do not load a parallel `:root` palette.
-  Use `templates/theme.css` for standalone UIs or `templates/<surface>/theme.css`
-  for independent surfaces in one template root. Do not rename a shared theme
-  to restyle an unrelated surface.
+  Put `theme.css` in the challenge’s `templates` directory for a standalone UI
+  or in `templates/<surface>` for each independent surface in one template root.
+  Do not rename a shared theme to restyle an unrelated surface.
+
+## Theme and shape
 
 - Use `rem`/`em` and stock container variants. Put `@container` on the ancestor
   whose width governs the layout; apply `@max-3xl`, `@max-md`, `@max-xs`, or
