@@ -6,18 +6,27 @@ Exclude solutions, writeups, implementation notes, and internal docs.
 
 ## Voice and rhythm
 
-Write in a direct, approachable instructional voice: talk straight to the
+Write in a calm, neutral, human instructional voice: talk straight to the
 person at the keyboard (`you`; `we` for reasoning together; keep `I` rare unless
-siblings use it). Keep contractions, dry humor, brief parentheticals, and
-earned reactions.
+siblings use it). Use contractions, brief parentheticals, and unhurried
+explanations that take enough room to show *why* a design works and *where* an
+assumption breaks—never clipped 40–60-word telegrams.
 
-Lead with a concrete artifact when one fits—a short `console` transcript, code
-snippet, or diagram with playful toy values. Save everyday analogies for
-genuinely abstract jumps.
+Prefer situation-neutral explanations (accounts, records, requests, headers,
+parent/child containers) over invented fables like a friend's store, a college
+TA, or a wedding invite. Use playful classic toy values (`1337`, `31337`, `42`,
+`deadbeef`, `c0ffee`, `pwn`, `alice`) instead of bland or random-looking
+placeholders.
 
-Mix medium explanatory sentences (15–25 words) with plenty of short beats
-(3–12 words). Target roughly a 14–16-word median with nearly half of sentences
-at 12 words or fewer. Break long em-dash chains into separate sentences.
+Keep code blocks for concrete wire formats, headers, or REPL outputs where the
+syntax itself is the lesson (for example, `Set-Cookie`/`Cookie` HTTP lines or
+encoding output). Skip decorative ASCII diagrams for fictional scenarios.
+
+Avoid fake enthusiasm, cheerleading exclamation marks (`Neat, right?`, `Sounds
+fine!`, `Great!`, `Nope!`), GPT contrast clichés (`The catch is`, `doesn't tell
+the whole story`, parallel aphorism closers), and long em-dash chains. Aim for
+smooth, readable prose mixing natural explanatory sentences with shorter beats
+where they fit naturally—never forced staccato fragments.
 
 ## Context, callbacks, and scope
 
@@ -41,15 +50,25 @@ at 12 words or fewer. Break long em-dash chains into separate sentences.
 Keep these three distinct:
 
 1. **Facts to begin:** entry point, environment, required tool (if graded),
-   observable goal, and constraints the learner cannot infer. Match sibling
-   concept-only vs. task-bearing endings; do not append unrequested URLs,
-   credentials, or launch instructions when nearby levels stop after the
-   concept.
+   observable goal, and constraints the learner cannot infer (such as isolated
+   networking or disabled logging). Match sibling concept-only vs. task-bearing
+   endings; do not append unrequested URLs, credentials, launch instructions,
+   `"Read /challenge/..."` orders, or meta references (`"the challenge's title"`)
+   when nearby levels stop after the concept. Skip deployment-only proxy
+   infrastructure that isn't part of the concept being taught.
 2. **The idea being taught:** concrete syntax and one complete example on a
-   different input, plus why a convention holds.
+   different input, plus why a convention holds. Do not leak payload shapes,
+   exact bypasses, or side-channel paths (for example, don't name `/tmp` as the
+   sandboxed directory when file drops are an earlier bypass, or mirror the
+   exact library call and regex shape from the server).
 3. **The work being assessed:** stop before deciding for the student. Run the
    **substitution test**: swap the example's nouns and numbers for the real
    ones—would the student still have to do the intended thinking?
+
+- **Filter/blocklist series:** use one clean, uniform intro/outro mold across
+  the series where only the filter list, CSP, normalization rules, and runtime
+  constraints expand. Verify every listed constraint matches the server's exact
+  regex scope and attributes.
 
 - **Interactive drills:** teach the concept, then hand off; let the program
   narrate its prompts and formats.
@@ -62,7 +81,11 @@ Keep these three distinct:
 ## Introductions
 
 - **Module:** explain the shared problem or theme and why the sequence is worth
-  working through. Only tease questions the module actually answers.
+  working through. Never lock the overview to the current challenge list or
+  claim the module only covers a fixed number of topics—new challenges can
+  always be added. When simplifying how the web works, note briefly that you're
+  glossing over supporting technologies (such as DNS, TLS, CDNs, caches, or
+  proxies) for simplicity. Only tease questions the module actually addresses.
 - **Dojo:** state what learners will do, where to start, and real
   prerequisites (or that zero prior experience is fine). Preserve notes on
   skipping or returning.
