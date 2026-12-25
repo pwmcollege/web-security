@@ -283,14 +283,14 @@ jobs:
 
       - name: Ruff check
         if: steps.changed.outputs.has_py == 'true'
-        uses: astral-sh/ruff-action@v4
+        uses: astral-sh/ruff-action@v4.0.0
         with:
           args: "check --target-version py314"
           src: ${{ steps.changed.outputs.py }}
 
       - name: Ruff format check
         if: steps.changed.outputs.has_py == 'true'
-        uses: astral-sh/ruff-action@v4
+        uses: astral-sh/ruff-action@v4.0.0
         with:
           args: "format --check --target-version py314"
           src: ${{ steps.changed.outputs.py }}
