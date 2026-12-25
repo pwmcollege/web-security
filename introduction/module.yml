@@ -5,6 +5,19 @@ resources:
     video: AKTYVWCi6ss
     playlist: PL-ymxv0nOtqrvXLSALV5SQ5v3oyKY4DWg
     slides: 1ATO_U0aUlk2LRhlnIwdqTkDfu-lWRb5xoLDv0NQLPs8
+  - name: Challenge Environment
+    type: markdown
+    content: |
+      Each challenge's source code and setup live under `/challenge` inside the challenge environment. Start by reading the code there to see how the service works, what endpoints or accounts exist, what limits apply, and what triggers `/flag`. Often `/challenge/server` alone is enough.
+
+      - `server`: the main program for each challenge. The shell challenges use [Python sockets](https://docs.python.org/3/library/socket.html) directly, and the web ones use [Flask](https://flask.palletsprojects.com/en/stable/).
+      - `.init`: the startup script that sets file permissions, configures host entries, and starts `server`. Usually just infrastructure, though worth checking when something behaves unexpectedly.
+
+      Later modules include their own `Challenge Environment` note when they introduce extra files such as Gunicorn configs, templates, static assets, automated browsers, or sandboxes.
+
+      Common web and networking tools are preinstalled in the challenge terminal, including [`curl`](https://curl.se/docs/manpage.html), [`nc` (OpenBSD Netcat)](https://man.openbsd.org/nc), [`ncat`](https://nmap.org/ncat/guide/), [`socat`](https://www.dest-unreach.org/socat/doc/socat.html), [`jq`](https://jqlang.org/manual/), and [`python`](https://docs.python.org/3/) (with [`requests`](https://requests.readthedocs.io/en/latest/), [`httpx`](https://www.python-httpx.org/), and [Beautiful Soup](https://www.crummy.com/software/BeautifulSoup/bs4/doc/) already available). You also have [Burp Suite](https://portswigger.net/burp/documentation) (`burpsuite`), [Wireshark](https://www.wireshark.org/docs/) (plus `tshark` and [`tcpdump`](https://www.tcpdump.org/manpages/)), Chromium, Firefox, and the Code editor when Desktop or Code is enabled. Internal addresses such as `https://challenge.internal/` and `127.0.0.1` refer to the challenge environment itself, so run requests and listeners from inside that terminal.
+
+      Because the source is part of the puzzle, individual challenge descriptions focus on the concepts rather than repeating launch steps, credentials, or source-reading reminders.
   - type: header
     content: Shell
   - name: Additional Resources

@@ -1,5 +1,5 @@
-In the last challenge, you could reach the target's listening port. Now suppose a firewall allows new incoming connections only to the web port, `443`, while permitting the server to make outgoing connections. The website is reachable, but a bind shell listening on `1337` is not.
+In the last level, you could connect straight to a port the target was listening on. Now suppose a firewall only permits new incoming connections to the web port (`443`), while still allowing the server to open outgoing connections.
 
-With a *reverse shell*, you run the listener and the target connects back with its shell attached. A stateful firewall can allow traffic in both directions over that established connection while still rejecting new incoming connections to other ports. Your listener must be reachable from the target, and the target must be allowed to connect to it.
+The website itself stays reachable, yet a bind shell listening on another port can't be reached from outside. A *reverse shell* flips the direction of the connection.
 
-The challenge server is already trying to connect to `127.0.0.1` on TCP port `1337`. Check Netcat's help for its listening option and start it in the challenge terminal. Once the connection arrives, use the shell to read `/flag`.
+You start a listener yourself, and the target connects out to you with its shell attached. Because the target initiated the connection, a stateful firewall allows traffic in both directions over it while still blocking new incoming connections to other ports.
