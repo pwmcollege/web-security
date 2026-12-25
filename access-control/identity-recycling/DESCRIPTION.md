@@ -1,5 +1,5 @@
-A few years after you graduate, another student with the same first initial and last name enrolls at your university. By then, the university has closed your account, so the new student gets your old username.
+Say you're a teaching assistant in college with username `jdoe`. You graduate, and the university deletes your account. A few years later, a new freshman with the same initials and last name gets assigned `jdoe`.
 
-Remember all that homework you used to grade? As far as the course website is concerned, someone with that username spent an entire semester as a teaching assistant. The new student hasn't even taken the course yet!
+And what if the course site tied your old grading access (or private data) directly to `"jdoe"`, not a permanent user ID? To the website, the new student *is* you!
 
-When the university promises that every student gets a *unique* username, you can count on no two students having the same username *at the same time*. The problem is that the course website might hang on to its list of teaching assistants long after the university has given those usernames to somebody else.
+"Unique username" usually just means no two people share a name *at the same time*. Unless old references get wiped out (or tied to an ID that's never reused), whoever gets that username next inherits whatever was left behind.

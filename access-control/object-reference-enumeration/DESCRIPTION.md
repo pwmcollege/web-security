@@ -1,5 +1,5 @@
-Your friend catches on and starts picking order numbers at random, so this time you get order number `583`, followed a week later by `021`. So much for estimating sales!
+Okay, so your friend caught on and started picking order numbers randomly. Now you get order `314`, and next week you get `042`. Can't track sales anymore!
 
-There's something curious about that second order number, though. Why bother putting a zero in front of `21`?
+Wait a second. Why is there a zero in front of `42`?
 
-If your friend has set aside three digits for an order number, there are only a thousand possibilities, from `000` through `999`. You could list every one of them without having the slightest idea which one your friend will pick next. We call this process *enumeration*.
+Because the store only uses three digits! Every possible order number lives somewhere between `000` and `999`. Sure, you can't predict the next one. There are only a thousand of them total, though! A quick loop in Python or bash can try all of them in seconds, which we call *enumeration*.

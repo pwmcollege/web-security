@@ -1,7 +1,5 @@
-Your professor finishes grading your final exam on Monday, but a few of your classmates have arranged to take it on Thursday. To give everyone a chance to finish, your professor holds off on releasing the grades until Friday.
+So far, every bug we've looked at has been about *whose* stuff you're grabbing. Ownership isn't the only rule that matters, though!
 
-Come Tuesday, you log in to check your grade. It's your exam, and your professor has already entered a grade for it, so should you get to see it?
+Your professor grades your final exam on Monday. A few classmates take a makeup on Thursday, so grades stay hidden until Friday. On Tuesday, you open the portal. It's *your* exam, and the score is already in the database. Should you get to see it? No! Access here depends on the record's *state* (released vs. unreleased), not just who owns it.
 
-So far, we've spent a lot of time worrying about *whose* record you're asking for, but here the answer also depends on the *state* of that record. Your professor can give you access on Friday by releasing the grades without changing a single score.
-
-We call the process of deciding whether you're allowed to perform a given action on a particular object *object-level authorization*. The IDORs you've seen so far are one way to get it wrong, and the broader term for this family of bugs is *broken object-level authorization* (BOLA).
+In general, deciding whether a user can perform a given action on a given object is *object-level authorization*. (That covers ownership, roles, state, all of it.) IDORs are one slice of that, and getting these checks wrong is *broken object-level authorization* (BOLA).

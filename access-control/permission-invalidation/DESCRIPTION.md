@@ -1,5 +1,5 @@
-This time, the university remembers to take you off the course roster when you graduate. A few years later, the new student signs in with your old username and finds an empty list of classes. So far, so good!
+Let's tweak that university example! This time, when `jdoe` graduates and gets deleted, the course site cleans up properly. When the new `jdoe` logs in, their class list and grading queue are completely empty.
 
-Back when you were grading homework, your professor kept everyone's grades in a spreadsheet. At the beginning of the semester, they went down the course roster and gave each teaching assistant permission to open it.
+Back when you were a TA, though, your professor kept grades in a shared spreadsheet. On day one, they copied every TA's username onto the sheet's own share list. Deleting your account in the main app never touched that copy! So the new `jdoe` still gets into the spreadsheet.
 
-The problem is that your professor only consulted the roster once. As far as the course website is concerned, you haven't been a teaching assistant in years, but whose username is still on the list of people who can open that spreadsheet?
+That's the headache with *permission invalidation*. Anytime permissions get copied into another table, cache, or service, you have to revoke *those* copies too when access goes away!

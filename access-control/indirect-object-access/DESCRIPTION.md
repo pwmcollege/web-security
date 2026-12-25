@@ -1,3 +1,3 @@
-It's still Tuesday, and while your professor has made sure you can't see your final exam grade, you can see your overall average for the course, which went up three points on Monday afternoon. Congratulations!
+Usually when you lock down an object, you guard its main viewer page. For example, an expense app might check ownership on `/receipts/42`. Change `42` to `31337` and you get a `403 Forbidden`. Great!
 
-If you know how much the final counts toward your grade and you remember what your average was on Sunday, you can do a little arithmetic of your own. By including an unreleased score in a calculation you *are* allowed to see, the developer has given you *indirect access* to that score.
+Except apps rarely do just *one* thing with a record. What about an "Export PDF" button next to the viewer? Clicking it hits a separate endpoint that takes the receipt ID and builds the PDF straight from the database. If that second endpoint skips the ownership check, you just got receipt `31337` anyway! That's *indirect object access*. Developers have to enforce the same rules on *every* path touching a record, not just the obvious one.

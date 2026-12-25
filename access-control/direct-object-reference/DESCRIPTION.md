@@ -1,7 +1,5 @@
-You only have three emails in your inbox, but when you click on the second one, your browser asks the server for message number `731`. Where'd that number come from?
+You have three support tickets open on some site. You click the second one, and your browser requests `/tickets/1337`. Wait, `1337`? Why isn't it `2`?
 
-Suppose the server keeps everyone's email in the same database and assigns each message a number as it arrives. In that case, your second email could easily have been the 731st to arrive at the server. We call `731` a *direct object reference* because it points straight to the record for that message in the database.
+Most apps dump everyone's tickets in one database table and number each row as it arrives. Your second ticket just happened to be number `1337` overall! Since `1337` points straight at that internal record, we call it a *direct object reference*.
 
-When the server put together your inbox, it checked which messages you were allowed to read, so it might seem silly to repeat that check a moment later when you ask for one of the three messages it just showed you.
-
-The problem is, you can only *click on* those three messages, but you can *ask for* any message you like. If the server takes the message number you give it and returns the email without checking whether you're allowed to read it, you've found an *insecure direct object reference* (IDOR).
+Now think about how a developer builds that page. They already filtered the ticket list to only show *yours*. When you click a link a second later, it's easy to forget to check ownership again! You can only click those three links, sure, until you change `1337` to `42` and ask directly. Returning someone else's record without checking ownership is an *insecure direct object reference* (IDOR).
