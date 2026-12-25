@@ -1,22 +1,24 @@
-Real apps often try to stop XSS by filtering the input before it ever reaches the page. A common naive way to do this is a blocklist: the server scans your input for dangerous-looking patterns and rejects it if it finds one. This series of challenges is about getting a payload past that kind of filter.
+When developers try to stop XSS with input filtering, a common first attempt is a *blocklist* that scans the input for risky patterns and rejects anything that matches.
 
-The weakness of a blocklist is that it can only block what its authors thought to block. There are many ways to reach the same result, so if the filter misses even one, you are through.
+The limitation is that a blocklist can only stop what its author thought to include, and browsers usually offer more than one way to reach the same result.
 
-In this challenge the following elements are banned:
+Blocked elements:
 
 - `script`, `img`, `svg`, `iframe`, `input`
 - `video`, `audio`, `source`, `track`
 - `html`, `body`, `frameset`, `details`, `dialog`, `marquee`
 
-The following handlers are also banned:
+Blocked event handlers:
 
 - `ontoggle`, `onstart`
 - `onload`, `onerror`, `onclick`
-- `onfocus`, `onfocusin`, `onfocusout`, `autofocus`
+- `onfocus`, `onfocusin`, `onfocusout`
 - `onanimationstart`, `onanimationiteration`, `onanimationend`, `onanimationcancel`
 
-The following attributes are also banned:
+`autofocus` is also blocked.
+
+Blocked attributes and style keywords:
 
 - `style=`, `animation`, `keyframes`
 
-Find a way to run your payload without using any of them.
+Find a way to read the flag cookie without using anything blocked above.

@@ -1,7 +1,3 @@
-Most image formats are nothing but pixels. SVG is the odd one out: an SVG is really an XML document, and it can carry a `<script>` or an event handler that the browser happily runs when it opens the file as a page. So a thing that looks for all the world like an image can hand you script execution.
+Most image formats, such as PNG and JPEG, are strictly pixel data that the browser decodes and draws. SVG is different because an SVG file is an XML document describing shapes and vector graphics, and it can also contain `<script>` elements and event handlers that execute when a browser opens the file directly as a page.
 
-Which means that when a site lets you upload an image and then serves it back from its own origin, an SVG upload can quietly turn into stored XSS. The only guard is the upload filter, there to wave real images through and turn everything else away. This one is easy to fool, because the check it runs on the way in and the content type it stamps on the way back out don't agree with each other.
-
----
-
-Start `/challenge/server` and log in as `guest:password` or `hacker:1337`. Upload your avatar, then run `/challenge/victim` to have it viewed. The challenge server is the only place it can reach.
+When a web app lets users upload images and serves those uploads back from its own origin, accepting an SVG can turn an avatar upload into stored XSS. An upload filter only prevents that if what it verifies on upload actually agrees with how the server labels and serves the file when someone requests it later.

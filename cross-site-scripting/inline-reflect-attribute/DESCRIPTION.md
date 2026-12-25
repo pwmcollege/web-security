@@ -1,3 +1,5 @@
-Where your input lands in the page decides how you break out. Last level it dropped into the page body, wide open, and any tag you wrote just worked. This time it lands inside an attribute, sitting as the `value` of an input box, wrapped in quotes. Stuck between those quotes, your text is only ever data; write a tag and the browser shrugs and shows it as text.
+Where your input lands inside an HTML document determines how the browser interprets it. In the earlier levels, your message dropped straight into the page body, so any HTML tag you wrote was parsed immediately as a new element.
 
-So before anything of yours can run, you have to get out of the attribute. The escaping that would have saved the developer in the page body doesn't fit here, and the one character that should have kept you boxed in is going through unescaped. There's your way out.
+Here, your input lands inside an HTML *attribute* instead, such as `<input value="your message">`. As long as the browser stays inside those attribute quotes, tags you type are treated as ordinary attribute text rather than elements.
+
+Safe escaping always depends on the exact output context. Protections meant for HTML body text don't necessarily stop characters that matter inside quotes, and here the quotes around that attribute aren't being handled safely.

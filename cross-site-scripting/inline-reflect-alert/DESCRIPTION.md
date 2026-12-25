@@ -1,7 +1,7 @@
-Every challenge in this module comes down to the same move. A web app builds its pages out of HTML, and somewhere in that HTML it sets down something you typed. Handled carefully, your text stays text. Handled carelessly, the browser stops being able to tell your words from the page's own markup, and runs both. That's Cross-Site Scripting, and it's about as common as web bugs come.
+Web applications build HTML pages dynamically, and sooner or later something you typed gets placed into one of them. When it's properly escaped, input like `<b>pwn</b>` displays safely as literal text.
 
-Incognito is where we start, and it's careless on purpose. Send it a message and it drops that message right back into the page, unescaped, no questions asked. Whatever you hand it, the browser will render. So hand it something that doesn't just sit there quietly: get the page to pop a JavaScript `alert()`.
+When it isn't escaped, the browser treats your input as real HTML, and if you include JavaScript, the browser runs that too. That's *Cross-Site Scripting* (XSS).
 
----
+In *reflected XSS*, your input comes right back inside the HTTP response for the request you sent, usually through a link or query parameter. Here, your message is placed directly into the page body without escaping.
 
-Start `/challenge/server`, then open `https://challenge.internal` (the [Desktop workspace](https://pwn.college/workspace/desktop) browser, or the [Challenge](https://pwn.college/workspace/80) interface) and watch your message come back. Once you've got a URL that fires an alert, hand it to `/challenge/victim`. It visits in a real browser, and if the alert pops there too, the flag is yours. The victim is sealed on an air-gapped network, so the challenge server is the only thing it can talk to.
+Triggering a JavaScript `alert()` dialog is the standard proof of concept for verifying your code ran in the browser, and it's what earns the flag here.

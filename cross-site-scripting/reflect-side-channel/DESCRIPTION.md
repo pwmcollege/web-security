@@ -1,7 +1,5 @@
-Sometimes you can run your code, you can even reach the secret, and there's still nowhere to send it. No server of your own, and this time no friendly log to read back either. Even then the secret can leak, through a [side channel](https://en.wikipedia.org/wiki/Side-channel_attack): some side effect that shifts depending on the secret, watched from outside.
+The victim's browser is still isolated with no outbound network access, and now the server isn't logging incoming requests either. You can run JavaScript inside the victim's browser and read the `flag` cookie, yet you no longer have a direct channel to send that value back to yourself.
 
-The reflection is unescaped, so running code is the easy part, same as always. The trouble is reading something you can't transmit. Timing is the old reliable here. Make the victim's browser do something slow, but only when a guess about the flag is right, and the delay itself starts talking: slow means yes, fast means no.
+In situations like that, a [side channel](https://en.wikipedia.org/wiki/Side-channel_attack) can still leak the secret. Even when a program refuses to return data directly, any observable effect that changes depending on the secret carries information about it.
 
----
-
-To debug this one in practice mode, start the server with `sudo` and the log comes back.
+Timing is a reliable example. If your script makes the victim's browser spend noticeably longer when a guess about the secret is right than when it's wrong, the delay itself answers yes-or-no questions.
