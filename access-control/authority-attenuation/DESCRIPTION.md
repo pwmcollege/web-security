@@ -1,3 +1,5 @@
-Normally, you shouldn't be able to grant someone more access than you have. If you're a festival check-in volunteer who can scan tickets and add other check-in volunteers, you clearly shouldn't be able to give a new volunteer backstage-pass powers! Otherwise you could just add a buddy with that power and have them hand you a pass.
+Many applications let certain users delegate access, inviting collaborators or assigning roles. For that to stay safe, a user who grants access shouldn't be able to hand out more authority than they hold themselves.
 
-That principle is *authority attenuation*: delegated permissions can stay the same or shrink, never grow. Often systems narrow them even further. (A wedding invite with a plus-one doesn't let your plus-one bring *another* plus-one!)
+That principle is *authority attenuation*, meaning delegated rights can match or narrow what the grantor holds, never expand it. If you can assign a role that carries extra rights you don't hold, a restricted account can pass that role to a second account, which can then grant back the access the first account couldn't claim directly.
+
+Systems often go one step further and separate holding a permission from passing it along. Just because you can use a feature doesn't mean you should be able to grant it to someone else.

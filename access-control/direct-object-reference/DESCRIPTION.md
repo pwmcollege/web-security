@@ -1,5 +1,9 @@
-You have three support tickets open on some site. You click the second one, and your browser requests `/tickets/1337`. Wait, `1337`? Why isn't it `2`?
+Suppose your account only has three items in it, yet clicking the second one asks the server for record `1337` instead of `2`. That usually looks a little odd the first time you notice it, because there aren't anywhere near a thousand items in your view.
 
-Most apps dump everyone's tickets in one database table and number each row as it arrives. Your second ticket just happened to be number `1337` overall! Since `1337` points straight at that internal record, we call it a *direct object reference*.
+Most applications store everyone's records together in the same database table and assign each row a unique identifier as it gets created. Your second item simply happened to be the 1337th record added to the system overall.
 
-Now think about how a developer builds that page. They already filtered the ticket list to only show *yours*. When you click a link a second later, it's easy to forget to check ownership again! You can only click those three links, sure, until you change `1337` to `42` and ask directly. Returning someone else's record without checking ownership is an *insecure direct object reference* (IDOR).
+Because `1337` points straight at that internal database record instead of using a position relative to your own account, we call it a *direct object reference*. From a developer's perspective, it's easy to see how the check gets skipped. The list page already filtered the table to show only your records.
+
+Repeating that check a moment later when the browser asks for one of those links can feel redundant. The difference is that the web page only shows links to your three items, while a client can ask the server for any ID it wants, like replacing `1337` with `42`.
+
+When the server returns another user's record without verifying ownership, you've found an *insecure direct object reference* (IDOR).

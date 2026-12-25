@@ -1,11 +1,15 @@
-With cookies, a session proves *who* you are. Often that's plenty. What if one account can switch between contexts, like your own workspace and a shared team workspace? Now the server also needs to know *which* workspace you want!
+When each user owns only one set of records, a session cookie tells the server everything it needs. That gets more complicated when your logged-in account can work inside more than one context, such as a personal account alongside a shared resource.
 
-One common approach is a custom HTTP request header:
+At that point, knowing *who* you are isn't enough. The server also needs to know *which* context you're targeting.
+
+One common way to carry that selection is inside a custom HTTP request header, alongside the session cookie:
 
 ```http
-GET /api/notes HTTP/1.1
+GET /api/items HTTP/1.1
 Cookie: session=c0ffee1337...
-X-Workspace: billing
+X-Workspace: team
 ```
 
-Sounds fine! Just remember where headers come from: the client. Anyone can stick whatever they want into `X-Workspace`. If the server forgets to check whether the logged-in user can actually access `billing`, you can wander right into someone else's workspace!
+That design works cleanly as long as the server treats the header as a *request*, not as proof of permission. Like cookies and URL parameters, HTTP request headers are controlled by the client and can be edited to any value.
+
+If the server uses that header to pick what data to load without verifying you're allowed to access it, you can reach contexts you have no business touching.

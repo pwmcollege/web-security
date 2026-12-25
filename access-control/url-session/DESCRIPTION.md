@@ -1,5 +1,11 @@
-When you type a username into a login form, you're just claiming to be that user. Naturally, the server shouldn't take your word for it! It does *authentication* first. Usually that means checking your password against the one stored for that account.
+When you type a username into a login form, you're only claiming an identity. The server needs evidence before it believes you, so it performs *authentication* first, usually by checking that the password you sent matches the one stored for that account.
 
-Here's the catch: HTTP forgets who you are between requests. So after login, an app needs a *session*. Usually it hands back an unpredictable token and remembers who owns it (or signs it so you can't forge one). Later requests send that token back with every click.
+Once your identity checks out, the server knows who is asking and can start deciding what you're allowed to see and do.
 
-What if a developer skips that part and just trusts the URL? Say logging in as `alice` redirects you to `https://store.example/orders?customer=alice`. The developer assumes you only got there because you passed the login form. Of course not! Nothing forces a browser or `curl` to visit `/login` first. Reading `alice` straight from the URL without checking a session is an *authentication bypass*.
+The password check doesn't carry over on its own, because HTTP is stateless and forgets who you are from one request to the next. To connect all of your later requests to that login, applications normally create a *session*.
+
+After verifying your password, the server issues a session token, either an unpredictable ID stored on the server or a signed value a client can't forge. Your client sends that token along on subsequent requests, giving the server a reliable way to look up your account.
+
+Sometimes a developer skips that step after login and reads the user's identity directly from the URL instead. If logging in as `alice` sends you to something like `https://example.com/?user=alice`, the page assumes you passed through `/login` to get there.
+
+In practice, neither a browser nor a tool like `curl` has to follow links in order, and nothing stops someone from changing `alice` to another username. When a server trusts a claimed identity without checking a real session, anyone can skip the password check completely, which is an *authentication bypass*.

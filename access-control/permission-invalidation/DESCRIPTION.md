@@ -1,5 +1,5 @@
-Let's tweak that university example! This time, when `jdoe` graduates and gets deleted, the course site cleans up properly. When the new `jdoe` logs in, their class list and grading queue are completely empty.
+Suppose an application handles account deletion cleanly on the surface. Removing an account deletes its main record and everything directly visible under it. If someone registers that same username later, they start out looking at an empty account.
 
-Back when you were a TA, though, your professor kept grades in a shared spreadsheet. On day one, they copied every TA's username onto the sheet's own share list. Deleting your account in the main app never touched that copy! So the new `jdoe` still gets into the spreadsheet.
+Permissions rarely live in just one place, though. Think of a separate shared spreadsheet or cached allowlist copied from the main user directory so lookups stay fast. Removing the primary user record (or changing a role) doesn't clear out those copied entries, so someone holding that username can still open the spreadsheet even though their main account looks completely fresh.
 
-That's the headache with *permission invalidation*. Anytime permissions get copied into another table, cache, or service, you have to revoke *those* copies too when access goes away!
+This is *permission invalidation*. Once authorization state is stored in more than one place, revoking access means cleaning up every stale copy too, not just the main account row.

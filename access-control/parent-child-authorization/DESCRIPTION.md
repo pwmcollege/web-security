@@ -1,10 +1,8 @@
-Setting permissions on every single object individually gets miserable fast. Think about a photo app with private albums! Instead of tagging 500 pictures one by one, you put permissions on the album, and every photo inside inherits them. The album is the *parent*, and each photo is a *child*.
+Once an application manages lots of related records, assigning permissions to every single item becomes difficult to maintain. Instead, apps often attach access rules to a *parent* container, so each *child* item inside inherits permissions from the parent it belongs to. Granting someone access to one parent automatically covers all of its children.
 
-```text
-vacation/
-  img-12.jpg
-tax-scans/
-  img-99.jpg
-```
+That model introduces an extra relationship to verify whenever a request names both a parent and a child. Suppose you have access to parent `42`, and a request names both parent `42` and child `31337`, where `31337` actually belongs to parent `99`.
 
-Now suppose you can open `vacation`, and a request asks for `img-99.jpg` inside `vacation`. Can you access `vacation`? Yes! Does `img-99.jpg` exist? Also yes! If the server checks those two things separately, it can accidentally hand over `tax-scans/img-99.jpg`! It has to check the link between them too: that the child actually belongs to that parent.
+- Can you access parent `42`? Yes.
+- Does child `31337` exist? Yes.
+
+If the server checks those two conditions separately and doesn't verify that `31337` actually belongs under `42`, parent authorization ends up exposing children that live somewhere else entirely.

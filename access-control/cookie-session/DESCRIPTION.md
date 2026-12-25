@@ -1,20 +1,22 @@
-Putting your identity in the URL makes it pretty obvious how to mess with it. (It's also annoying to thread through every link and form on a site!) That's why most apps use HTTP *cookies* instead.
+Putting your identity right in the URL makes it easy to spot and tamper with. It's also tedious to thread through every link and form across an app. Most web apps carry session information in HTTP *cookies* instead, letting the browser store the value and attach it to future requests on its own.
 
-After login, the server can send back a `Set-Cookie` header:
+After login, the server can send back a `Set-Cookie` header in its response:
 
 ```http
 HTTP/1.1 200 OK
 Set-Cookie: session=deadbeef1337...
 ```
 
-Your browser saves that value. On later matching requests, it automatically sends it back in a `Cookie` header:
+Your browser stores that cookie and automatically includes it in a `Cookie` header on later matching requests (based on the cookie's domain, path, and other attributes):
 
 ```http
 GET /profile HTTP/1.1
 Cookie: session=deadbeef1337...
 ```
 
-Neat, right? Still, moving data from the URL into a header doesn't protect it from you. Anyone can edit cookies in devtools or send a fake `Cookie` header with `curl`. If the server doesn't check that cookie against a real session or signature, it's still just taking your word for who you are!
+That cleans up the address bar, and it saves the server from rewriting every URL on the page. It doesn't move the value out of the user's control, though. A client can edit cookies in browser developer tools or send an arbitrary `Cookie` header from `curl` or Python.
+
+If the server doesn't validate the returned cookie against a stored session or a valid signature, moving from URLs to cookies leaves the exact same authentication problem behind.
 
 ---
 
