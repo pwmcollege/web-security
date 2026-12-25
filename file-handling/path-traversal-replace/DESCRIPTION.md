@@ -1,3 +1,3 @@
-Deleting bad characters before using user input is a classic fix. Rather than rejecting a request outright, a filter scans the text once and strips out anything it dislikes. That way ordinary names still work, and the dangerous piece disappears!
+Removing unwanted substrings is a common alternative to rejecting requests outright. Instead of returning an error whenever a forbidden sequence appears, a filter scans the path once and removes matches so ordinary paths still work.
 
-A single search-and-replace pass only sees the input as it originally arrived. It finishes the edit and hands the result straight to the rest of the app.
+A single search-and-replace pass only inspects the string as it originally arrived. Picture stripping `"bad"` once from `"bbadad"`. The middle `"bad"` disappears, leaving the outer `"b"` and `"ad"` pressed together into a brand-new `"bad"`. Because the filter never re-checks the string it just produced, whatever the replacement pass accidentally creates goes straight to the rest of the app.

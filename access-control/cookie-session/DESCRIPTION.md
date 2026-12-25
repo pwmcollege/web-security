@@ -1,7 +1,23 @@
-The previous challenge trusted an identity supplied in the page address. Web applications more commonly carry session information in *cookies*, which let the browser remember a value and send it with later requests. This saves the application from having to include session information in every link and form as you navigate the site.
+Putting your identity right in the URL makes it easy to spot and tamper with. It's also tedious to thread through every link and form across an app. Most web apps carry session information in HTTP *cookies* instead, letting the browser store the value and attach it to future requests on its own.
 
-To set a cookie, a server includes a `Set-Cookie` header in its response. The browser stores the cookie and sends it back in a `Cookie` header on requests that match its scope, such as the domain and path it belongs to. An application can use this exchange to issue a session identifier after login and receive it again when the user requests a protected page.
+After login, the server can send back a `Set-Cookie` header in its response:
 
-The fact that the server originally set a cookie doesn't make the returned value trustworthy. A client can send a different value, and moving it out of the address bar doesn't put it beyond the user's control. The server still needs to validate its connection to an authenticated session before using it to decide who is making the request. Otherwise, we're back to taking the client's word for who they are!
+```http
+HTTP/1.1 200 OK
+Set-Cookie: session=deadbeef1337...
+```
 
-In this challenge, the application uses cookies. Inspect the login response and the requests that follow to see whether the server actually verifies your identity.
+Your browser stores that cookie and automatically includes it in a `Cookie` header on later matching requests (based on the cookie's domain, path, and other attributes):
+
+```http
+GET /profile HTTP/1.1
+Cookie: session=deadbeef1337...
+```
+
+That cleans up the address bar, and it saves the server from rewriting every URL on the page. It doesn't move the value out of the user's control, though. A client can edit cookies in browser developer tools or send an arbitrary `Cookie` header from `curl` or Python.
+
+If the server doesn't validate the returned cookie against a stored session or a valid signature, moving from URLs to cookies leaves the exact same authentication problem behind.
+
+---
+
+**Fun fact.** Lou Montulli invented HTTP cookies at Netscape in 1994 so online shopping carts wouldn't vanish between page loads. The name comes from "magic cookies," an older computing term for a small chunk of data handed to a program and sent back unchanged.

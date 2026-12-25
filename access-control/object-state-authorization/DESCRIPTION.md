@@ -1,7 +1,9 @@
-Your professor finishes grading your final exam on Monday, but a few of your classmates have arranged to take it on Thursday. To give everyone a chance to finish, your professor holds off on releasing the grades until Friday.
+So far, the access control bugs we've looked at have centered on *whose* data or which context a request tries to reach. Ownership is one of the most common authorization rules, and it's easy to start treating "does this belong to the current user?" as the whole question.
 
-Come Tuesday, you log in to check your grade. It's your exam, and your professor has already entered a grade for it, so should you get to see it?
+Real applications have rules that go beyond ownership, though. A record can already be associated with your account and sitting in the database, yet still be off-limits to read or modify because of its current *state*.
 
-So far, we've spent a lot of time worrying about *whose* record you're asking for, but here the answer also depends on the *state* of that record. Your professor can give you access on Friday by releasing the grades without changing a single score.
+Something that's pending, locked, archived, or not yet released shouldn't necessarily behave the same way as a record that's finalized and open for viewing, even when the same user is involved.
 
-We call the process of deciding whether you're allowed to perform a given action on a particular object *object-level authorization*. The IDORs you've seen so far are one way to get it wrong, and the broader term for this family of bugs is *broken object-level authorization* (BOLA).
+More broadly, deciding whether a specific user is allowed to perform a specific action on a specific object is called *object-level authorization*. That decision has to take ownership, roles, object state, and any other application rules into account together.
+
+The IDORs you've seen earlier are one common way to get it wrong, and the wider family of bugs where object-level checks are missing or incomplete is known as *broken object-level authorization* (BOLA).

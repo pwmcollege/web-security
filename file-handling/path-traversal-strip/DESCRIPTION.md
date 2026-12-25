@@ -1,3 +1,5 @@
-User input is often messy around the edges. A stray space at the start or end of a name can break a lookup, even when the rest of the text looks right. Developers routinely trim unwanted characters off the front and back before using a string.
+Developers routinely trim unwanted characters off the start and end of a string before using it, like stripping stray spaces around a name. That same habit shows up in path filters, trimming disallowed characters off both ends before passing the result along.
 
-The same habit shows up in path filters. The server strips unwanted characters from both ends and passes the result to the filesystem. Since ordinary names come out clean, the app assumes the lookup stays inside its folder.
+Think of trimming `"x"` from both ends of `"xxhelloxx"`. You get `"hello"`, while `"hexxllo"` comes back untouched because the `"x"` characters sit in the middle, not on the edges.
+
+Because ordinary names come out clean and obvious unwanted prefixes or suffixes disappear, the filter looks reasonable during casual testing. The filesystem, though, only cares about the final string it receives after trimming finishes.

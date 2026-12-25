@@ -1,3 +1,3 @@
-Same bug as last level, untrusted URL data pouring into `innerHTML`, with one thing moved: where the data comes from. This time it's the query string instead of the fragment. The page pulls the `msg` parameter off `location.search` and writes it into the page.
+This level uses the same `innerHTML` sink as the previous one, just pulling untrusted data from the `msg` query parameter in `location.search` instead of the URL fragment in `location.hash`.
 
-The difference is worth a second. Unlike the `#` fragment, the query string does travel to the server on every request, so the very same value could be read, logged, or filtered there too. And yet the injection still happens in the browser, because the dangerous line belongs to the page no matter what the server makes of the parameter. The knack you're building is an eye for sinks like `innerHTML`.
+That small move is worth noticing. Unlike a `#` fragment, a query string is transmitted to the server on every HTTP request, which means the server can see, log, or attempt to filter it. Even so, the vulnerable parsing step still happens purely in client-side JavaScript when `innerHTML` writes that value into the page.

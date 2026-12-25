@@ -1,5 +1,5 @@
-Getting a web application to execute arbitrary commands gives you a foothold on the server. From there, you can do local reconnaissance: find out which account you're running as and look through the application's files to see what that access lets you do. Sending a new HTTP request for every command makes this investigation awkward. A shell gives you a way to keep working as you follow up on what you find.
+Getting a web application to execute commands gives you a foothold on the server. From there, you usually want to look around, check which account you're running as, inspect files, and see what else that access lets you do.
 
-With a *bind shell*, the target listens on a TCP port and attaches a shell when you connect. You send commands over that connection and read their output, while the shell itself runs on the target.
+Sending a separate HTTP request for every command gets slow and awkward fast. A shell lets you work interactively and follow up on what you find.
 
-The server is already listening on `127.0.0.1`, TCP port `1337`. Open the challenge terminal and connect using Netcat (`nc`). Here, `127.0.0.1` refers to the challenge environment, so the client needs to run there too. Once connected, read `/flag` through the shell.
+With a *bind shell*, the target opens a TCP port and waits for a connection, attaching a shell as soon as a client connects. You type commands locally, they travel over the TCP connection to run on the target, and the output comes back to your terminal.

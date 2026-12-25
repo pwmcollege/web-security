@@ -71,11 +71,11 @@ see [Workspace proxy and nginx](INFRASTRUCTURE.md#workspace-proxy-and-nginx).
 
 ## Web sources
 
-For HTML/Jinja formatting, follow the project’s [djLint config](.djlintrc),
-including its DOCTYPE spelling. From the repo root, run
-`djlint --check path/to/template.html` to see the formatting diff. `--lint`
-alone does not check formatting. Use `--reformat` to apply the diff after
-checking shared-file scope and reviewing whitespace-sensitive content.
+For HTML/Jinja formatting, follow the project’s [djLint config](.djlintrc).
+From the repo root, run `djlint --check path/to/template.html` to see the
+formatting diff. `--lint` alone does not check formatting. Use `--reformat` to
+apply the diff after checking shared-file scope and reviewing
+whitespace-sensitive content.
 
 Use blank lines between:
 

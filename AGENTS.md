@@ -1,13 +1,14 @@
 # Repository instructions
 
-Read this file and **every guide below in full** before planning, editing, or
-running checks, including for reviews. Read once per working context, not once
-per message. An unchanged guide already present in full counts; a summary,
-filename, or another agent’s read does not.
+Read this file and **every guide below that applies to the task in full**
+before planning, editing, or running checks, including for reviews. Read once
+per working context, not once per message. An unchanged guide already present
+in full counts; a summary, filename, or another agent’s read does not.
 
-- [CODING.md](CODING.md): source style, approvals, formatting, and lint.
-- [DESIGN.md](DESIGN.md): visual hierarchy, interaction, and frontend QA.
-- [DEVELOPMENT.md](DEVELOPMENT.md): shared files and challenge integrity.
+- [CODING.md](CODING.md): code, templates, guides, formatting, and lint.
+- [DESIGN.md](DESIGN.md): frontend visual hierarchy, interaction, and QA.
+- [DESCRIPTIONS.md](DESCRIPTIONS.md): learner-facing descriptions and hints.
+- [DEVELOPMENT.md](DEVELOPMENT.md): challenge files, shared links, and `.init`.
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md): runtime, deployment, and routing.
 - [GIT.md](GIT.md): staging, signing, and push checks.
 

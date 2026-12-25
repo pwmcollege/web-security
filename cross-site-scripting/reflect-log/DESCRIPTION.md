@@ -1,3 +1,5 @@
-Running code in the victim's browser is the easy half. Getting what you steal back out is the half that bites here. The move you'd reach for, shipping the loot off to a server you own, is off the table: the victim is air-gapped, and the one machine it can talk to is the challenge server.
+Getting JavaScript to run in a victim's browser is only part of stealing data. You also need a way to get that data back out where you can read it. Normally you might have the injected script send the value to a server you control.
 
-But that dead end is the way through. The server writes down every request it gets, whole URL and query string and all, into a log you can read from your own shell. So send your secret out through the one door the victim is allowed to use. The reflection into the page is unescaped as ever, so getting code to run is nothing. The flag rides along in a cookie your script can read on this origin.
+Here, the victim's browser is isolated on a network that can only talk to the challenge server itself, with no outbound access to external hosts. What you do have are the server's own logs, which record incoming HTTP requests (including their full URL and query string) and can be read from your terminal.
+
+Your message is reflected into the page body unescaped again, and the flag is stored in the victim's cookie.

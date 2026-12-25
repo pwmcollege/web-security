@@ -1,7 +1,5 @@
-Your best friend is getting married, and since your invitation says you can bring a guest, you ask your date if they'd like to come along. They'd love to! Can they bring someone, too?
+Many applications let certain users delegate access, inviting collaborators or assigning roles. For that to stay safe, a user who grants access shouldn't be able to hand out more authority than they hold themselves.
 
-You probably have a few questions for your date, but let's stick to the one about access control.
+That principle is *authority attenuation*, meaning delegated rights can match or narrow what the grantor holds, never expand it. If you can assign a role that carries extra rights you don't hold, a restricted account can pass that role to a second account, which can then grant back the access the first account couldn't claim directly.
 
-Your friend gave you two permissions when they sent you that invitation. You can attend the wedding, and you can invite one other person. When you put your date's name on the guest list, you pass along only the first of those permissions.
-
-We call this narrowing of permissions as they pass from one person to the next *authority attenuation*. If everyone on the guest list could pass along both permissions, good luck getting a head count for the caterer!
+Systems often go one step further and separate holding a permission from passing it along. Just because you can use a feature doesn't mean you should be able to grant it to someone else.

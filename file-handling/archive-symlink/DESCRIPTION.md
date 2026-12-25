@@ -1,7 +1,5 @@
-Shipping a folder full of files is clumsy when you send them one by one. An *archive* bundles the files and their directory structure into a single file. Extract it somewhere else, and the whole layout comes back intact.
+Sending a folder full of files one request at a time is clumsy, so web apps often accept an *archive* instead. Formats like `zip` and `tar` bundle files and directory structure together into a single upload that the server unpacks on disk.
 
-Formats like `zip` and `tar` store more than raw file bytes. Each entry includes a path and metadata about the file itself, so the extractor knows what to recreate on disk.
+Archives store more than raw file bytes, too. Each entry includes a path and metadata describing whether it's a normal file, a directory, or a *symbolic link* (a special entry that points to another path on disk).
 
----
-
-**Fun fact.** Archives can preserve things you don't see inside the file contents. Executable scripts stay executable because their permission bits are saved too. Modification timestamps make the trip as well, and some archive formats can even record symbolic links pointing to another path.
+If an extractor recreates a symbolic link without checking where it points, later reads or writes through that link can escape the extraction folder. Executable permission bits and modification timestamps can make the trip inside archive metadata as well.

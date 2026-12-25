@@ -1,5 +1,15 @@
-If you and a few coworkers take turns answering email for your company's support team, you probably have two inboxes to keep an eye on, one of your own and one you share with the rest of the team.
+When each user owns only one set of records, a session cookie tells the server everything it needs. That gets more complicated when your logged-in account can work inside more than one context, such as a personal account alongside a shared resource.
 
-Remember the session cookie? It tells the server who you are, but that's only half of what the server needs to know here, since you could be looking at either inbox!
+At that point, knowing *who* you are isn't enough. The server also needs to know *which* context you're targeting.
 
-One way to tell the server which inbox you've selected is to include its address in an HTTP request header. But if you quit the support team tomorrow, you'll still know its email address. How long should you be able to keep reading its mail?
+One common way to carry that selection is inside a custom HTTP request header, alongside the session cookie:
+
+```http
+GET /api/items HTTP/1.1
+Cookie: session=c0ffee1337...
+X-Workspace: team
+```
+
+That design works cleanly as long as the server treats the header as a *request*, not as proof of permission. Like cookies and URL parameters, HTTP request headers are controlled by the client and can be edited to any value.
+
+If the server uses that header to pick what data to load without verifying you're allowed to access it, you can reach contexts you have no business touching.

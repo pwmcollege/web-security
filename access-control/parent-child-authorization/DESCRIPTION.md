@@ -1,5 +1,8 @@
-Imagine you're a teaching assistant for a course with 300 students split evenly across ten sections, and you're responsible for grading the homework for one of them. It'd be a pain if the instructor had to give you permission to read each of those 30 submissions every time an assignment came due!
+Once an application manages lots of related records, assigning permissions to every single item becomes difficult to maintain. Instead, apps often attach access rules to a *parent* container, so each *child* item inside inherits permissions from the parent it belongs to. Granting someone access to one parent automatically covers all of its children.
 
-Instead, the instructor can assign you to a section once and let you grade any submission that belongs to it. In this arrangement, the section is the *parent* and each submission is a *child* that inherits its access rules from the parent.
+That model introduces an extra relationship to verify whenever a request names both a parent and a child. Suppose you have access to parent `42`, and a request names both parent `42` and child `31337`, where `31337` actually belongs to parent `99`.
 
-Now suppose a student switches from your section to someone else's halfway through the semester. Who gets to grade the homework they turned in last week? The student belongs to a new section, but did last week's homework move with them?
+- Can you access parent `42`? Yes.
+- Does child `31337` exist? Yes.
+
+If the server checks those two conditions separately and doesn't verify that `31337` actually belongs under `42`, parent authorization ends up exposing children that live somewhere else entirely.

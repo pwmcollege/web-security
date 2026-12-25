@@ -1,3 +1,7 @@
-A sanitizer reads your HTML, strips out whatever looks dangerous, and writes the cleaned version back out as a string. That's only safe if everyone who reads that string afterward reads it exactly the way the sanitizer did. Mutation XSS is what you get when they don't: the markup looks harmless the instant the sanitizer sets it down, then mutates into something dangerous the moment a second parser picks it up.
+An HTML sanitizer tries to make untrusted markup safe by parsing it into a tree, removing disallowed tags and attributes, and serializing the cleaned tree back into an HTML string.
 
-Your input runs that gauntlet twice here, through two parsers that don't always see eye to eye. The server cleans it with Python's html5lib, by way of BeautifulSoup, and then the browser parses that cleaned string all over again through `innerHTML`. Tables are a classic spot to catch them disagreeing: HTML is strict about what's allowed inside a table, and anything that breaks the rules gets yanked somewhere else when the browser re-parses, a move called foster parenting. Text that was perfectly harmless where the sanitizer left it can land somewhere new and wake up as live markup.
+That approach only holds if the browser interprets the serialized output the exact same way the sanitizer did. When harmless-looking output changes meaning and turns into executable markup on the second parse, that's *mutation XSS* (mXSS).
+
+Here, your input gets parsed twice, once on the server by Python's `html5lib` (through BeautifulSoup) and a second time in the browser when `innerHTML` writes the sanitized string into the page.
+
+Tables are a well-known place where HTML parsers have strict rules. Unexpected elements inside a table can be moved outside it (*foster parenting*), completely changing how the second parse reads the same markup.

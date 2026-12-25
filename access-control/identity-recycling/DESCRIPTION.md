@@ -1,5 +1,7 @@
-A few years after you graduate, another student with the same first initial and last name enrolls at your university. By then, the university has closed your account, so the new student gets your old username.
+When an application guarantees that usernames are "unique," it usually means no two active accounts can hold the same name at the same time. That guarantee makes sense while an account exists, yet things get trickier once accounts can be deleted and recreated later.
 
-Remember all that homework you used to grade? As far as the course website is concerned, someone with that username spent an entire semester as a teaching assistant. The new student hasn't even taken the course yet!
+Suppose an old account is removed and a brand-new user registers the same username afterward. To a human, those are obviously two different people. To the application, that depends entirely on how it tracks identity internally.
 
-When the university promises that every student gets a *unique* username, you can count on no two students having the same username *at the same time*. The problem is that the course website might hang on to its list of teaching assistants long after the university has given those usernames to somebody else.
+If the app keyed permissions, ownership, or leftover private data to the username string instead of a permanent internal ID that never gets reused, the database can't tell the new account apart from the old one.
+
+Unless old records tied to a deleted account are cleaned up on deletion, or referenced through a non-recycled internal ID, you can get *identity recycling*, where whoever claims that username next inherits whatever access or data was left attached to it.

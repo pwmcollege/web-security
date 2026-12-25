@@ -1,3 +1,5 @@
-This time your input doesn't touch the HTML at all. It's dropped into JavaScript, tucked inside a double-quoted string that the page assigns to a variable in a script block that's already there, nonce and all.
+Here, your input doesn't land inside plain HTML markup at all. Instead, the server inserts it into a double-quoted JavaScript string inside an existing `<script>` block on the page.
 
-Being inside the quotes, the browser never mistakes your text for a tag, and the CSP nonce means you can't just add a script of your own. But here's the thing: the engine is already running the code all around you, and a string only stays a string until it ends. It ends the moment a matching quote says so.
+The response also uses a CSP *nonce*, a fresh random token generated for each request and placed on trusted script tags. Because any brand-new `<script>` tag you inject won't carry the matching nonce, the browser refuses to run it.
+
+Your input is already sitting inside a trusted `<script>` block that the browser is about to execute, though. It's only held back by being placed inside a JavaScript string literal.

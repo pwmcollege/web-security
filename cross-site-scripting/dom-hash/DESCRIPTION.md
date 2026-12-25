@@ -1,5 +1,5 @@
-With reflected and stored XSS, it's the server that drops your input into the page. DOM-based XSS cuts the server out completely. The bug is all in the page's own JavaScript, which takes something it has no business trusting and feeds it to something that treats it as HTML.
+With reflected and stored XSS, the server is the one inserting untrusted input into the HTML response. *DOM-based XSS* leaves the server out of the injection altogether. The vulnerable code lives in the page's own JavaScript, which reads untrusted data in the browser and passes it to a sink that interprets it as HTML.
 
-Here that something is the URL fragment, the bit after the `#`. The page reads `location.hash` and writes it straight into an element's `innerHTML`, which parses it as HTML. One wrinkle worth knowing: `innerHTML` won't run a bare `<script>` tag, so you'll want markup that springs to life on its own, like an element with a handler that fires by itself.
+Here, the page reads `location.hash` (the fragment after `#` in the URL), URL-decodes it with `decodeURIComponent`, and assigns it directly to an element's `innerHTML`. Because browsers don't send the `#` fragment to the server, the payload never even appears in an HTTP request.
 
-The fragment never even leaves the browser, so none of this reaches the server.
+One useful HTML quirk to keep in mind is that `innerHTML` won't execute bare `<script>` tags, though HTML offers other ways to trigger JavaScript.

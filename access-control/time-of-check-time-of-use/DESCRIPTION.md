@@ -1,9 +1,5 @@
-Before you hop in the shower, you text your roommate to ask if they've fed the cat. They reply “Nope” and, now that you've reminded them, go feed the cat.
+Whenever a server checks a permission and then acts on the result, those are two separate steps with a gap of time between them. Usually that gap lasts only a few milliseconds, so it feels instant when you click around in a browser. Under other designs, it can stretch across separate requests or even whole seconds.
 
-By the time you get out of the shower, the bowl is empty again, the cat is meowing at you, and you've got a text from your roommate saying she hasn't eaten. Naturally, you give her breakfast.
+If the underlying object or the permission protecting it changes after the check passes and before the server finishes using the result, the server ends up acting on an answer that's no longer valid. That's a *time-of-check to time-of-use* (TOCTOU) bug, where what the server verified isn't what it actually served or modified.
 
-Had you asked on your way *out* of the shower instead of on your way *in*, the cat would've had to settle for one breakfast.
-
-A web server can run into the same problem in the fraction of a second it takes to handle a request. Suppose you click on a photo just as its owner decides to make it private. The server checks that the photo is public, the owner changes the setting, and the server sends you the photo.
-
-Whether you get to see the photo depends on when those two requests overlap. We call this a *time-of-check to time-of-use* (TOCTOU) race condition because the permission changed between the moment the server checked it and the moment it acted on the result.
+People most often describe TOCTOU as a race condition between two overlapping requests, where the outcome depends on which one happens to arrive first. Overlapping requests are a common case, though the underlying flaw is broader. Any window where checked state can shift before it gets used breaks the guarantee that the check was supposed to provide.

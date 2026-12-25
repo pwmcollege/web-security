@@ -1,3 +1,7 @@
-It's still Tuesday, and while your professor has made sure you can't see your final exam grade, you can see your overall average for the course, which went up three points on Monday afternoon. Congratulations!
+When developers think about protecting a sensitive record, the first place they usually put an authorization check is its main page or viewer endpoint. If you own record `42`, asking for it loads normally. Swap `42` for `31337`, and the server turns you away with a `403` or `404`. From that view alone, access control looks solid.
 
-If you know how much the final counts toward your grade and you remember what your average was on Sunday, you can do a little arithmetic of your own. By including an unreleased score in a calculation you *are* allowed to see, the developer has given you *indirect access* to that score.
+Web apps rarely have only one code path that reads or acts on a given record. The same object ID often gets passed into secondary features, such as export, preview, conversion, or other helper endpoints that fetch the row to do their work.
+
+Developers build those features later or call a low-level database helper directly, skipping the ownership check the main viewer enforces. That's *indirect object access*. Even though the main endpoint refuses to show you record `31337`, another feature acting on the same underlying object lets you reach its data anyway.
+
+Every endpoint that touches a record has to enforce the same authorization rules, not just the page users click first.

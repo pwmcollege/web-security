@@ -1,3 +1,5 @@
-An alert is a fun party trick, but on its own it doesn't hurt anyone. What makes XSS dangerous is what your code gets to be once it runs: it lives on the page's origin, with the victim's access, seeing everything they see, their logged-in session included.
+Popping an `alert()` dialog confirms that your JavaScript ran, though on its own it doesn't expose anything sensitive. What makes XSS a real threat is where the injected code executes. It runs on the target site's own origin, with whatever access the browser gives ordinary page JavaScript on that site.
 
-So this time you've got a real target. When the victim opens your link, their browser is carrying a `flag` cookie for this origin, and whoever set it forgot to mark it `HttpOnly`, so JavaScript on the page can read it straight off `document.cookie`. Your message still drops into the page unescaped, same as the last level.
+Cookies are one of the first things attackers look for in that position. A session or secret cookie should carry the `HttpOnly` flag so client-side JavaScript can't read it. When a server leaves `HttpOnly` off, any script running on the page can read the cookie directly from `document.cookie`.
+
+Your message is still reflected into the page body unescaped here, and this time the victim visits the page with a `flag` cookie set.

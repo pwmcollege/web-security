@@ -1,5 +1,5 @@
-This time, the university remembers to take you off the course roster when you graduate. A few years later, the new student signs in with your old username and finds an empty list of classes. So far, so good!
+Suppose an application handles account deletion cleanly on the surface. Removing an account deletes its main record and everything directly visible under it. If someone registers that same username later, they start out looking at an empty account.
 
-Back when you were grading homework, your professor kept everyone's grades in a spreadsheet. At the beginning of the semester, they went down the course roster and gave each teaching assistant permission to open it.
+Permissions rarely live in just one place, though. Think of a separate shared spreadsheet or cached allowlist copied from the main user directory so lookups stay fast. Removing the primary user record (or changing a role) doesn't clear out those copied entries, so someone holding that username can still open the spreadsheet even though their main account looks completely fresh.
 
-The problem is that your professor only consulted the roster once. As far as the course website is concerned, you haven't been a teaching assistant in years, but whose username is still on the list of people who can open that spreadsheet?
+This is *permission invalidation*. Once authorization state is stored in more than one place, revoking access means cleaning up every stale copy too, not just the main account row.

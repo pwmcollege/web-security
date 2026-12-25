@@ -1,7 +1,11 @@
-Your username identifies you within an application. When you enter it at login, you're claiming that identity, and the application needs evidence before it believes you. *Authentication* is the process of verifying that claim, commonly by checking the password associated with the account. Once your identity has been verified, the application can decide what you're allowed to see and do.
+When you type a username into a login form, you're only claiming an identity. The server needs evidence before it believes you, so it performs *authentication* first, usually by checking that the password you sent matches the one stored for that account.
 
-The password check is only the start. Your browser makes more HTTP requests as you use the site, and those requests need to remain tied to the identity you proved at login. Applications commonly maintain a *session* for this purpose. One approach is to issue an unpredictable identifier after login and store its association with your account on the server. Later requests carry that identifier so the application can look up the authenticated user.
+Once your identity checks out, the server knows who is asking and can start deciding what you're allowed to see and do.
 
-A developer might assume that anyone requesting a protected page has already passed through the login form. Unfortunately for that developer, your browser has no obligation to follow the intended path! If the page accepts whatever identity the request claims, the password check can be perfectly correct and still fail to protect the account. This is an *authentication bypass*, and it lets an attacker gain access without ever learning the victim's password.
+The password check doesn't carry over on its own, because HTTP is stateless and forgets who you are from one request to the next. To connect all of your later requests to that login, applications normally create a *session*.
 
-Sign in at `https://challenge.internal/` with username `hacker` and password `1337`. Follow the requests after login and read `/challenge/server` to investigate how the application identifies you. Your goal is to read the flag in the `admin` mailbox.
+After verifying your password, the server issues a session token, either an unpredictable ID stored on the server or a signed value a client can't forge. Your client sends that token along on subsequent requests, giving the server a reliable way to look up your account.
+
+Sometimes a developer skips that step after login and reads the user's identity directly from the URL instead. If logging in as `alice` sends you to something like `https://example.com/?user=alice`, the page assumes you passed through `/login` to get there.
+
+In practice, neither a browser nor a tool like `curl` has to follow links in order, and nothing stops someone from changing `alice` to another username. When a server trusts a claimed identity without checking a real session, anyone can skip the password check completely, which is an *authentication bypass*.

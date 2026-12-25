@@ -1,5 +1,7 @@
-On opening day, you buy a shirt from a friend's new online store and get order number `4`, but when you go back for another shirt a week later, you're only up to order number `7`. You might want to buy a few more shirts.
+Suppose you create a record on a web app and get ID `1337`. Create another one a week later and you get `1340`. That already tells you something the app never meant to share. Even without internal statistics, two other records were created between yours.
 
-How'd you figure out how business was going when your friend never showed you the sales figures?
+That happens whenever an application uses *sequential identifiers*, assigning each new record the next integer in line (`1, 2, 3, ...`). They're easy for databases to generate automatically and convenient to read while debugging, which is why they show up everywhere.
 
-You're betting that the store uses *sequential identifiers*, assigning each order the next number in line as it comes in. If you're right, you know exactly how many orders your friend received between your two purchases, and you even know their order numbers.
+On its own, leaking how busy an application is might only be mildly sensitive. The bigger problem appears when those same endpoints are vulnerable to an IDOR. With sequential IDs, an attacker doesn't have to guess what identifier to try next or spend time searching an enormous space of possibilities.
+
+In the example above, IDs `1338` and `1339` are sitting right between the two records you already received.

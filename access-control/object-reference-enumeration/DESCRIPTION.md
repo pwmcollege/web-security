@@ -1,5 +1,9 @@
-Your friend catches on and starts picking order numbers at random, so this time you get order number `583`, followed a week later by `021`. So much for estimating sales!
+One common response to sequential IDs is switching to random identifiers so users can't count activity or predict the next value. Suppose creating two records now gives you `314` and then `042`.
 
-There's something curious about that second order number, though. Why bother putting a zero in front of `21`?
+That stops you from telling how many records were created in between, though the leading zero on `042` gives away another detail about how the IDs are formatted.
 
-If your friend has set aside three digits for an order number, there are only a thousand possibilities, from `000` through `999`. You could list every one of them without having the slightest idea which one your friend will pick next. We call this process *enumeration*.
+If the application reserves a fixed three-digit format for its identifiers, every valid ID sits somewhere between `000` and `999`. Randomness still stops you from predicting which ID will be assigned next. What it doesn't do is make the overall space large enough to resist searching.
+
+Trying every possible candidate in a small ID space is called *enumeration*. Checking a thousand values by hand in a browser would be miserable, yet a short loop in Python or bash can send them all in seconds.
+
+Unless the ID space is genuinely large enough to make exhaustive searching impractical (or the endpoint properly checks authorization on every request), random-looking short IDs only slow someone down slightly.

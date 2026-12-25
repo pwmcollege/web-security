@@ -1,5 +1,5 @@
-The file write at the end of the logging handler has a cost of its own. Even with enough memory to process individual entries, the filesystem has a finite capacity for handling their file operations. Letting more requests run at once does not make that capacity grow with them.
+Every valid `POST /log` request finishes by writing its output to a temporary file. Writing data isn't free, and running more requests at once doesn't increase the host's underlying CPU or storage capacity.
 
-Gunicorn now uses 64 request-handling threads in a single process. Each accepted entry is written to a separate temporary file, so concurrent logging requests all draw on the same storage resources. A thread waiting for a file operation to finish cannot start another request. If enough threads are occupied this way, a quick request to `/health` can be left waiting for a thread of its own.
+This time, Gunicorn runs a single process with 64 request-handling threads sharing one process memory space, one Python runtime, and the same filesystem. When heavy `POST /log` traffic hits the server, threads spend their time parsing JSON, serializing it, and writing temp files, competing directly for those shared resources.
 
-Use the logging endpoint to put that shared I/O capacity under sustained pressure. Consider both the work each entry causes and how many entries the server is processing together as you try to delay the monitor's health checks.
+Once enough threads are busy waiting to finish, even a quick `GET /health` check has to queue up for a free thread.

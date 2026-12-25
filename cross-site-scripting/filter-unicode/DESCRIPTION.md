@@ -1,8 +1,8 @@
-Real apps often try to stop XSS by filtering the input before it ever reaches the page. A common naive way to do this is a blocklist: the server scans your input for dangerous-looking patterns and rejects it if it finds one. This series of challenges is about getting a payload past that kind of filter.
+When developers try to stop XSS with input filtering, a common first attempt is a *blocklist* that scans the input for risky patterns and rejects anything that matches.
 
-This filter does not touch your markup at all. It lets you use `<script>` freely and instead blocks specific JavaScript names, functions, and globals. The weakness is the same kind, though: it can only block names it recognizes as dangerous. JavaScript gives you more than one way to reach the same object or call the same function, so a banned name is rarely the only path to it.
+The limitation is that a blocklist can only stop what its author thought to include, and browsers usually offer more than one way to reach the same result.
 
-In this challenge you can use `<script>`, but the following APIs and globals are banned:
+A single `<script>` tag with no attributes is allowed here. Blocked JavaScript APIs and globals (matched as case-insensitive substrings, with optional whitespace before `(` in calls like `open(`):
 
 - `fetch`, `XMLHttpRequest`, `sendBeacon`
 - `location`, `open()`, `assign()`, `replace()`, `pushState`, `replaceState`
@@ -19,8 +19,8 @@ In this challenge you can use `<script>`, but the following APIs and globals are
 - `FormData`, `URL`, `URLSearchParams`, `Request`, `Headers`, `Response`
 - `media`, `Image`, `Audio`, `Video`, `Track`, `Source`, `Bitmap`, `Canvas`, `Blob`, `File`
 - `navigator`, `postMessage`, `document`, `window`, `globalThis`, `global`, `self`, `this`, `top`, `parent`, `frames`, `form`, `element`, `constructor`
-- `eval`, `Function`, `setTimeout`, `setInterval`, `import()`
+- `eval`, `Function`, `setTimeout`, `setInterval`, `import`
 
-Computed member access via square brackets (`[`, `]`) is also disallowed. That closes off one common trick for building a banned name at runtime.
+Square brackets (`[`, `]`) are also blocked, disallowing computed member access.
 
-Find a way to run your payload without using any of them, and without brackets.
+Find a way to read the flag cookie without using anything blocked above.
