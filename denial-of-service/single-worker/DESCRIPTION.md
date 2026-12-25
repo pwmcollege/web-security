@@ -1,3 +1,5 @@
-An HTTP request arrives as a stream of bytes. Before the application can handle it, the server needs to read the complete set of request headers. A browser normally sends those bytes promptly, but a client controls when it sends them, and the connection can remain open while the server is still waiting to learn what the client wants.
+An HTTP request arrives over TCP (and TLS in this setup) as a stream of bytes. Before the application code ever runs, the server has to finish reading the request headers from the client. An ordinary browser sends those bytes right away, yet the client completely controls how fast or when it sends them.
 
-A synchronous worker handles one request at a time. While it waits for more bytes from its current client, it cannot start serving another. With only one worker, a request that could be answered immediately can sit behind one that has not even finished arriving. The CPU might be mostly idle, and there might be plenty of memory available, but everyone else still has to wait. Keeping that worker occupied lets a slow client deny service while sending very little to nothing traffic.
+Here, Gunicorn runs a single synchronous worker process, which can only handle one client at a time. While that worker waits for more bytes from a slow or silent connection, it can't start serving anyone else.
+
+Even with CPU near zero and plenty of memory free, `/health` still waits behind that client until it finishes sending its headers, disconnects, or times out.

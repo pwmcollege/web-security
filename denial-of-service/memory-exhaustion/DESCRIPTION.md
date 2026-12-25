@@ -1,5 +1,9 @@
-A request that arrives promptly can still leave the server struggling to serve anyone else. Once the application starts processing the input, it needs memory to hold the data and whatever it builds from it. A short handler can make several substantial allocations before it has an answer ready.
+Slow-arriving headers aren't the only way to stall a server. Even when a request arrives right away, parsing and processing it can consume far more memory than the raw request size suggests.
 
-The new `POST /log` endpoint accepts JSON with a `message` field and writes the entry to a temporary file. To do that, it reads the body, parses it into Python objects, and serializes those objects back into text. The raw request data, parsed values, and output can coexist in memory, so the number of bytes sent over the connection does not tell the whole story.
+The `POST /log` endpoint expects JSON containing a `message` field, and handles each request in a few steps:
 
-Read `/challenge/wsgi.py` and follow the data through the handler. Choose log entries that make those allocations expensive enough to keep the service from answering the monitor.
+1. Read the request body and parse it into Python objects.
+2. Shallow-copy the top-level object.
+3. Serialize it back into JSON and write the result to a temporary file.
+
+Raw request bytes, parsed objects, and the serialized string can all coexist in memory during that handler, so actual memory use grows well past the body size on the wire. On a single synchronous Gunicorn worker, a request forcing big allocations can tie up or stall the process and leave `/health` waiting.

@@ -1,3 +1,5 @@
-Suppose you need to store a million copies of the same sentence. You could write out all million, or store the sentence once along with instructions for repeating it. The second representation is much smaller, yet both describe exactly the same content. Lossless compression takes advantage of patterns like this to represent data in fewer bytes. Decompression reconstructs the original, repetitions and all.
+Storing a million copies of the letter `A` doesn't have to take a million bytes. Lossless compression looks for repetition and structure in data, encodes it more compactly, and reconstructs the exact original bytes when unpacked later.
 
-ZIP bombs make that reconstruction expensive. You send a small archive, and the server supplies the processing time and storage needed to unpack its much larger contents. An upload size check sees only the compressed archive, so it can accept a file whose extracted contents are far beyond what the server has room or time to handle. And better compression only makes the upload cheaper without reducing the amount of data the server must produce.
+A *decompression bomb* takes advantage of that ratio. A small compressed upload can require a huge amount of CPU time, storage, and (depending on the archive format) memory once the server unpacks what's inside. People usually call them "ZIP bombs," though compressed TAR archives can cause the same kind of damage.
+
+If an upload check measures only the *compressed* size, a tiny file can slip past the limit. When unpacked, it expands far beyond what the server can handle.
