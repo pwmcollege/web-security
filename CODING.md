@@ -1,5 +1,10 @@
 # Coding rules
 
+## Spacing
+
+Use generous spacing and blank lines in all languages and file types to make
+code easy to read and scan.
+
 ## Source comments
 
 **Preserve existing comments and commented-out code.** Update them only when a
@@ -24,10 +29,6 @@ directives such as shebangs.
 - Both `class` and `global` require **necessity and explicit approval**. Prefer
   functions, dicts, lists, and tuples. Inline values or keep them local unless
   a module-level variable is referenced at least twice.
-
-- Separate logical steps and control-flow blocks (`if`/`else`, `for`, `while`,
-  `with`, `try`/`except`) with blank lines, including before `return` after
-  multi-line setup.
 
 - Run both `ruff check` and `ruff format` with `--target-version py314` on all
   new or changed Python files. Pass extensionless Python shebang executables by
@@ -77,14 +78,7 @@ formatting diff. `--lint` alone does not check formatting. Use `--reformat` to
 apply the diff after checking shared-file scope and reviewing
 whitespace-sensitive content.
 
-Use blank lines between:
-
-- **HTML/Jinja:** major sections (`header`, `main`, `dialog`, template blocks,
-  conditionals, loops).
-- **CSS:** rule sets, `@layer`/`@utility` blocks, and `@media`/`@container`
-  queries.
-- **JS:** functions, event listeners, and control-flow blocks (including before
-  `return` after setup). Prefer local state over top-level globals.
+In JavaScript, prefer local state over top-level globals.
 
 ## Markdown
 
