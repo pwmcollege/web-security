@@ -139,7 +139,7 @@ def initialize_database():
     with db:
         create_account(db, "admin", secrets.token_hex(64))
         create_account(db, "hacker", "1337")
-        create_account(db, "bob", os.urandom(16).hex())
+        create_account(db, "bob", secrets.token_hex(64))
 
         email = db.execute(
             """
