@@ -2,4 +2,4 @@ A stored XSS payload isn't limited to reading cookies or scraping text that's al
 
 That breaks the assumption that sensitive data stays safe if a user never submits it to the server.
 
-Published posts still render unescaped when the admin opens the feed, so even text typed into a form field as an unsent draft passes directly through the browser DOM where your code is already running. Keep in mind that the victim's browser has no outbound network access here, and request logging is disabled.
+Even text typed into a form field as an unsent draft passes directly through the browser DOM where injected code can observe it. Keep in mind that the victim's browser has no outbound network access, and request logging is disabled.
