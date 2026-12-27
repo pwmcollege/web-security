@@ -18,8 +18,11 @@ resources:
   - id: cookie-session
     name: Bring Your Own Cookie
     type: challenge
+  - id: signed-session
+    name: Unsigned, Sealed, Delivered
+    type: challenge
   - type: header
-    content: Insecure Direct Object References
+    content: Insecure Direct Object References (IDOR)
   - id: direct-object-reference
     name: Not Yours Truly
     type: challenge
@@ -33,9 +36,25 @@ resources:
     name: Random Acts of Attachment
     type: challenge
   - type: header
-    content: Broken Object Level Authorization
+    content: Broken Function Level Authorization (BFLA)
+  - id: function-level-authorization
+    name: Viewer Discretion
+    type: challenge
+  - id: http-method-authorization
+    name: By Any Other Method
+    type: challenge
+  - type: header
+    content: Broken Object Property Level Authorization (BOPLA)
+  - id: mass-assignment
+    name: Fill in the Blanks
+    type: challenge
+  - type: header
+    content: Broken Object Level Authorization (BOLA)
   - id: object-state-authorization
     name: Love at First Draft
+    type: challenge
+  - id: query-logic-authorization
+    name: Order of Operations
     type: challenge
   - id: indirect-object-access
     name: Forward Thinking
@@ -48,6 +67,9 @@ resources:
     type: challenge
   - id: permission-invalidation
     name: "Re: Possession"
+    type: challenge
+  - id: policy-precedence
+    name: Higher Authority
     type: challenge
   - id: authority-attenuation
     name: Permission Slip
