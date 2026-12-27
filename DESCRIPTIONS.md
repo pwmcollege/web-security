@@ -6,22 +6,34 @@ Exclude solutions, writeups, implementation notes, and internal docs.
 
 ## Voice and rhythm
 
-Write in a calm, neutral, human instructional voice: talk straight to the
-person at the keyboard (`you`; `we` for reasoning together; keep `I` rare unless
-siblings use it). Use contractions, brief parentheticals, and unhurried
-explanations that take enough room to show *why* a design works and *where* an
-assumption breaks—never clipped 40–60-word telegrams.
+Write like a professor teaching the room, not a manual spitting out steps.
+Talk straight to the person at the keyboard (`you`; `we` for reasoning
+together), and let `I` carry a real aside, a stated opinion, or a quick memory
+of chasing this exact bug, rather than staying rare on principle. Use
+contractions, brief parentheticals, and unhurried explanations that take
+enough room to show *why* a design works and *where* an assumption breaks,
+never clipped 40–60-word telegrams.
 
-Prefer situation-neutral explanations (accounts, records, requests, headers,
-parent/child containers) over invented fables like a friend's store, a college
-TA, or a wedding invite. Use 1–2 playful classic toy values (`1337`, `31337`,
+Let some warmth and dry humor through, the way a good lecturer keeps a room
+awake: a wry aside, a knowing "of course it does," a little enthusiasm for a
+clever bypass. Keep it light and occasional, never a punchline chase, and
+never let a joke blur the technical point it's making.
+
+Give the mechanism itself, not a narrative about it. Prefer situation-neutral
+explanations (accounts, records, requests, headers, parent/child containers)
+over invented fables like a friend's store, a college TA, or a wedding invite,
+whether the fable is folksy or dressed up in technical-sounding trappings. A
+concrete, situation-neutral detail named in passing costs the reader nothing
+extra to hold in their head and is fine, often clarifying even; a scene with
+invented people, places, or plot beats is not, because it makes them track a
+story just to extract one fact.
+Use 1–2 playful classic toy values (`1337`, `31337`,
 `42`, `deadbeef`, `c0ffee`, `pwn`, `alice`) per short description instead of
 bland placeholders or stuffing several into one paragraph or URL.
 
 Keep code blocks for concrete wire formats, headers, or REPL outputs where the
-syntax itself is the lesson (for example, `Set-Cookie`/`Cookie` HTTP lines,
-including `Host: example.invalid` on HTTP/1.1 requests, or encoding output).
-Skip decorative ASCII diagrams for fictional scenarios.
+syntax itself is the lesson. Skip decorative ASCII diagrams for fictional
+scenarios.
 
 Avoid fake enthusiasm, cheerleading exclamation marks (`Neat, right?`, `Sounds
 fine!`, `Great!`, `Nope!`), GPT contrast clichés (`The catch is`, `doesn't tell
@@ -65,21 +77,21 @@ Keep these three distinct:
    infrastructure that isn't part of the concept being taught.
 2. **The idea being taught:** concrete syntax and one complete example on a
    different input, plus why a convention holds. Do not leak payload shapes,
-   exact bypasses, or side-channel paths (for example, don't name a private
-   temporary directory when file drops are an earlier bypass, reskin a server's
-   exact exploit flow or role/route names into the example, or mirror an exact
-   library call, SQL structure, or regex shape from the server).
+   exact bypasses, or side-channel paths. Don't name a specific technique an
+   earlier challenge already solved, reskin a server's exact exploit flow or
+   role/route names into the example, or mirror an exact library call or
+   syntactic structure from the server.
 3. **The work being assessed:** stop before deciding for the student. Run the
    **substitution test**: swap the example's nouns and numbers for the real
    ones—would the student still have to do the intended thinking?
 
-- **Filter/blocklist series:** use one clean, uniform intro/outro mold across
-  the series where only the filter list, CSP, normalization rules, and runtime
-  constraints expand. Put each blocklist level's exact input scope in the same
-  standalone paragraph (for example, URL-decoded query parameter vs. normalized
-  input vs. element text or raw inner contents, without naming parser helper
-  methods), and state word-bounded vs. substring matching and optional
-  whitespace rules accurately.
+- **Escalating series:** use one clean, uniform intro/outro mold across a
+  series of challenges that share a mechanism, letting only the rule set and
+  runtime constraints that genuinely escalate expand from level to level. Put
+  each level's exact scope in the same standalone paragraph, without naming
+  the implementation detail that enforces it, and state boundary rules (such
+  as exact vs. partial matching, inclusive vs. exclusive ranges) accurately
+  for that level.
 
 - **Interactive drills:** teach the concept, then hand off; let the program
   narrate its prompts and formats.
@@ -92,9 +104,11 @@ Keep these three distinct:
 ## Introductions
 
 - **Module:** explain the shared problem or theme and why the sequence is worth
-  working through. Never lock the overview to the current challenge list or
-  claim the module only covers a fixed number of topics—new challenges can
-  always be added. When simplifying how the web works, note briefly that you're
+  working through. Describe the underlying mechanism or question space, not an
+  enumeration of the module's present challenge categories, and never claim the
+  module only covers a fixed number of topics—new challenges can always be
+  added, and a list that happens to match today's lineup will need editing the
+  moment it doesn't. When simplifying how the web works, note briefly that you're
   glossing over supporting technologies (such as DNS, TLS, CDNs, caches, or
   proxies) for simplicity. Only tease questions the module actually addresses.
 - **Dojo:** state what learners will do, where to start, and real
