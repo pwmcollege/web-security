@@ -1,3 +1,3 @@
-Getting JavaScript to run in a victim's browser is only part of stealing data. You also need a way to get that data back out where you can read it. Normally you might have the injected script send the value to a server you control.
+Normally an XSS payload sends stolen data out to a server you control. When outbound traffic is blocked, you have to look for another place where a request leaves a trace inside the network you can reach.
 
-Here, the victim's browser is isolated on a network that can only talk to the challenge server itself, with no outbound access to external hosts. What you do have are the server's own logs, which record incoming HTTP requests (including their full URL and query string) and can be read from your terminal.
+Even a simple same-origin fetch leaves footprints on the server handling it, regardless of whether the requested path exists. The victim's browser here runs inside an isolated network that can only reach the challenge server itself, with no outbound access to external hosts. The server's own request logs remain readable from your terminal and record incoming HTTP requests.

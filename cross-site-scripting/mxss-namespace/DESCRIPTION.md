@@ -1,3 +1,9 @@
-HTML parsers don't only keep track of which tags are open. They also track *namespaces*. HTML, SVG, and MathML can all appear inside the same document, and the exact same sequence of characters can be tokenized and nested differently depending on which namespace is currently active.
+DOM trees don't share a single tag vocabulary. Alongside HTML, HTML5 embeds two foreign *namespaces*, MathML and SVG, tracking which one is active as tags open and close. The same tag name parses differently depending on its namespace.
 
-As in the previous level, your input is sanitized with `html5lib` on the server and then re-parsed by the browser via `innerHTML`. MathML has elements whose attributes can switch parsing back into HTML mode, creating a seam where two parsers can disagree on the exact same markup.
+In HTML, `<style>` enters raw-text mode so everything until `</style>` stays plain text. Inside SVG, the tokenizer stays in normal data mode, turning nested tags inside `<style>` into real child elements.
+
+```html
+<svg><style><g id="pwn"></g></style></svg>
+```
+
+Special boundary nodes called *integration points* switch parsing between foreign content and HTML, and attributes on certain elements can change how those boundaries behave. When tree restructuring and serialization shift which namespace owns a tag, input that looked safe on the server can execute once the browser parses it again.

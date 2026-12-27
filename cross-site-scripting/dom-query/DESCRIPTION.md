@@ -1,3 +1,9 @@
-This level uses the same `innerHTML` sink as the previous one, just pulling untrusted data from the `msg` query parameter in `location.search` instead of the URL fragment in `location.hash`.
+Unlike a URL fragment, the query string after `?` rides straight to the server on the HTTP request line.
 
-That small move is worth noticing. Unlike a `#` fragment, a query string is transmitted to the server on every HTTP request, which means the server can see, log, or attempt to filter it. Even so, the vulnerable parsing step still happens purely in client-side JavaScript when `innerHTML` writes that value into the page.
+```text
+https://example.internal/search?user=alice
+```
+
+Routers, logs, and backend code can all see `?user=alice`. Even if the backend ignores the parameter, client-side code can read `window.location.search` (often via `URLSearchParams`) and insert it into the DOM. Here, JavaScript reads the `msg` query parameter and writes it straight into `innerHTML`.
+
+Form-encoding rules apply when building links by hand. A raw `&` splits parameters, `#` starts a fragment, and `+` decodes to a space under `URLSearchParams`. Percent-encode reserved characters to keep them intact, so `alice+1` travels as `alice%2B1`.

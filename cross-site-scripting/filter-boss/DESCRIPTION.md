@@ -2,7 +2,9 @@ When developers try to stop XSS with input filtering, a common first attempt is 
 
 The limitation is that a blocklist can only stop what its author thought to include, and browsers usually offer more than one way to reach the same result.
 
-Blocked elements:
+All checks run case-insensitively against the URL-decoded `msg` query parameter after normalization (described below).
+
+Blocked elements (opening or closing tags, allowing whitespace after `<` or `/`, no closing `>` required):
 
 - `script`, `img`, `svg`, `iframe`, `input`, `select`, `object`, `embed`
 - `video`, `audio`, `source`, `track`
@@ -38,21 +40,19 @@ Blocked event handlers (matched as case-insensitive substrings):
 - `onwebkitmouseforcedown`, `onwebkitmouseforceup`, `onwebkitmouseforcewillbegin`, `onwebkitneedkey`, `onwebkitplaybacktargetavailabilitychanged`, `onwebkitpresentationmodechanged`
 - `onwebkittransitionend`, `onwebkitwillrevealbottom`, `onwheel`
 
-`autofocus` is also blocked.
+Blocked attributes and style keywords (case-insensitive substrings):
 
-Blocked attributes and style keywords:
-
-- `style`, `animation`, `keyframes`, `content-visibility`
+- `autofocus`, `style`, `animation`, `keyframes`, `content-visibility` (with or without the hyphen)
 - `transition`, `transform`
 
-Blocked shadow DOM primitives:
+Blocked shadow DOM primitives (case-insensitive substrings):
 
 - `shadow`, `slot`
 
-Blocked JavaScript APIs and globals (matched as case-insensitive substrings, with optional whitespace before `(` in calls like `open(`):
+Blocked JavaScript APIs and globals (case-insensitive substrings, optional whitespace before `(` in calls like `open(`):
 
 - `fetch`, `XMLHttpRequest`, `sendBeacon`
-- `location`, `open()`, `assign()`, `replace()`, `pushState`, `replaceState`
+- `location`, `open()`, `assign()`, `replace`, `replaceAll`, `pushState`, `replaceState`
 - `submit`, `requestSubmit`, `click`, `write`, `writeln`
 - `createElement`, `createElementNS`, `adoptNode`, `importNode`, `cloneNode`
 - `append`, `appendChild`, `prepend`, `before`, `after`, `insertBefore`
@@ -67,12 +67,12 @@ Blocked JavaScript APIs and globals (matched as case-insensitive substrings, wit
 - `media`, `Image`, `Audio`, `Video`, `Track`, `Source`, `Bitmap`, `Canvas`, `Blob`, `File`
 - `navigator`, `geolocation`, `navigation`, `postMessage`, `document`, `window`, `globalThis`, `global`, `self`, `this`, `top`, `parent`, `frames`, `form`, `element`, `constructor`
 - `eval`, `Function`, `setTimeout`, `setInterval`, `import`
-- `RegExp`, `compile`, `exec`, `test`, `match`, `matchAll`, `search`, `split`, `replace`, `replaceAll`
-- calls to `alert`, `confirm`, `prompt`, and `print` (including backtick calls)
+- `RegExp`, `compile`, `exec`, `test`, `match`, `matchAll`, `search`, `split`
+- calls to `alert`, `confirm`, `prompt`, and `print` (including backtick calls, with optional whitespace before `(` or `` ` ``)
 
-Blocked loop keywords: `for`, `while`, and `do`.
+Blocked loop keywords (word-bounded, case-insensitive): `for`, `while`, and `do`.
 
-Blocked timing primitives and browser APIs:
+Blocked timing primitives and browser APIs (case-insensitive substrings):
 
 - `Date`, `performance`, `PerformanceObserver`, `Temporal`, `timeStamp`, `timeOrigin`, `currentTime`, `currentFrame`
 - `Atomics`, `SharedArrayBuffer`, `WebAssembly`
@@ -80,9 +80,9 @@ Blocked timing primitives and browser APIs:
 - `queueMicrotask`, `scheduler`, `postTask`, `TaskController`, `TaskSignal`, `AbortSignal`
 - `Worker`, `SharedWorker`, `ServiceWorker`, `Worklet`, `MessageChannel`, `MessagePort`, `BroadcastChannel`
 - `AudioContext`, `OfflineAudioContext`, `AudioWorklet`, `requestVideoFrameCallback`
-- `WebGL`, `WebGLRenderingContext`, `WebGL2RenderingContext`, `EXT_disjoint_timer_query`, `EXT_disjoint_timer_query_webgl2`, `TIME_ELAPSED_EXT`, `getQuery`, `getQueryObjectEXT`, `queryCounterEXT`
+- `WebGL`, `WebGLRenderingContext`, `WebGL2RenderingContext`, `EXT_disjoint_timer_query`, `TIME_ELAPSED_EXT`, `getQuery`, `queryCounter`
 - `gpu` (blocking GPU interfaces) and `onSubmittedWorkDone`
-- `RTCPeerConnection`, `RTCDataChannel`, `RTCStatsReport`, `getStats`
+- `RTCPeerConnection`, `RTCDataChannel`, `RTCStats`, `getStats`
 - `console`
 
 The `javascript:` URL scheme is banned, including variants containing ASCII whitespace or control characters. Nested percent encoding, HTML entities, JavaScript Unicode, hexadecimal, octal, simple, identity, and line-continuation escapes, and null bytes are normalized before these checks.
@@ -91,4 +91,4 @@ CSP header: `style-src 'self' https://cdn.internal 'nonce-{random}'; style-src-a
 
 The victim's browser has no outbound network access, and request logging is disabled.
 
-Find a way to recover the flag cookie without using anything blocked above.
+Find a way to read the flag cookie without using anything blocked above.

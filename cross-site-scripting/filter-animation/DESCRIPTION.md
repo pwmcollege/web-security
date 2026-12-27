@@ -2,22 +2,24 @@ When developers try to stop XSS with input filtering, a common first attempt is 
 
 The limitation is that a blocklist can only stop what its author thought to include, and browsers usually offer more than one way to reach the same result.
 
-Blocked elements:
+All checks run case-insensitively against the URL-decoded `msg` query parameter (with no further normalization).
+
+Blocked elements (opening or closing tags, allowing whitespace after `<` or `/`, no closing `>` required):
 
 - `script`, `img`, `svg`, `iframe`, `input`
 - `video`, `audio`, `source`, `track`
 - `html`, `body`, `frameset`, `details`, `dialog`, `marquee`
 
-Blocked event handlers:
+Blocked event handlers (word-bounded):
 
 - `ontoggle`, `onstart`
 - `onload`, `onerror`, `onclick`
 - `onfocus`, `onfocusin`, `onfocusout`
 - `onanimationstart`, `onanimationiteration`, `onanimationend`, `onanimationcancel`
 
-`autofocus` is also blocked.
+`autofocus` is also blocked (word-bounded).
 
-Blocked attributes and style keywords:
+Blocked attributes and style keywords (word-bounded, optional whitespace before `=` on `style=`):
 
 - `style=`, `animation`, `keyframes`
 

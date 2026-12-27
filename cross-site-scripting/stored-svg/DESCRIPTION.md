@@ -1,3 +1,11 @@
-Most image formats, such as PNG and JPEG, are strictly pixel data that the browser decodes and draws. SVG is different because an SVG file is an XML document describing shapes and vector graphics, and it can also contain `<script>` elements and event handlers that execute when a browser opens the file directly as a page.
+Scalable Vector Graphics (SVG) files look like ordinary pictures. They're structured XML documents rather than pixel grids.
 
-When a web app lets users upload images and serves those uploads back from its own origin, accepting an SVG can turn an avatar upload into stored XSS. An upload filter only prevents that if what it verifies on upload actually agrees with how the server labels and serves the file when someone requests it later.
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42">
+  <rect width="42" height="42" />
+</svg>
+```
+
+Because SVG is XML, it supports scripts as well as shapes. Browsers treat it very differently depending on how it loads. Inside an `<img>` tag, scripts stay disabled and the file is inert graphics. Opened directly as a top-level document with an SVG MIME type, it builds a full DOM on that origin and runs scripts like an HTML page.
+
+Upload handlers handle two moments: validation on the way in, and content typing on the way out. When those two steps disagree about what kind of file arrived, an upload that passed inspection can still render as an active document when requested directly.

@@ -2,7 +2,9 @@ When developers try to stop XSS with input filtering, a common first attempt is 
 
 The limitation is that a blocklist can only stop what its author thought to include, and browsers usually offer more than one way to reach the same result.
 
-A single `<script>` tag with no attributes is allowed here. Blocked JavaScript APIs and globals (matched as case-insensitive substrings, with optional whitespace before `(` in calls like `open(`):
+All checks run case-insensitively against the raw inner contents of a single bare `<script>` tag with no attributes (no sibling nodes allowed, and no further normalization).
+
+Blocked JavaScript APIs and globals (case-insensitive substrings, optional whitespace before `(` in calls like `open(`):
 
 - `fetch`, `XMLHttpRequest`, `sendBeacon`
 - `location`, `open()`, `assign()`, `replace()`, `pushState`, `replaceState`
@@ -21,6 +23,6 @@ A single `<script>` tag with no attributes is allowed here. Blocked JavaScript A
 - `navigator`, `postMessage`, `document`, `window`, `globalThis`, `global`, `self`, `this`, `top`, `parent`, `frames`, `form`, `element`, `constructor`
 - `eval`, `Function`, `setTimeout`, `setInterval`, `import`
 
-Square brackets (`[`, `]`) are also blocked, disallowing computed member access.
+Square brackets (`[`, `]`) are also blocked.
 
 Find a way to read the flag cookie without using anything blocked above.
