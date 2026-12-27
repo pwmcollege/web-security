@@ -1,5 +1,3 @@
-Every valid `POST /log` request finishes by writing its output to a temporary file. Writing data isn't free, and running more requests at once doesn't increase the host's underlying CPU or storage capacity.
+Threads keep a server responsive while requests wait on external work, right up until they compete for the same bottleneck. Once dozens of handlers run inside one process, they share one Python runtime, one memory space, and the same filesystem behind temporary file writes and disk caches.
 
-This time, Gunicorn runs a single process with 64 request-handling threads sharing one process memory space, one Python runtime, and the same filesystem. When heavy `POST /log` traffic hits the server, threads spend their time parsing JSON, serializing it, and writing temp files, competing directly for those shared resources.
-
-Once enough threads are busy waiting to finish, even a quick `GET /health` check has to queue up for a free thread.
+Target `app.internal` runs 1 threaded worker (`gthread`) with 64 threads on the same `POST /log` endpoint alongside `/health`. With 64 threads ready to accept work at once, thread slots stop being scarce, and host resources take the brunt of concurrent traffic.

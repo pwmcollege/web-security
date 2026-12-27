@@ -1,5 +1,3 @@
-Regular expressions (regexes) let you match text by pattern instead of searching for an exact string. Tools like `grep` use them to scan logs, and web apps use them to validate fields or filter searches.
+Regular expressions look compact, so it's tempting to treat user-supplied patterns as cheap filters. Inside a backtracking engine, overlapping ways to split the same input create a hidden search tree. When the end fails to match, the engine rewinds and tries every alternative split. Adding a single character can double the work (*catastrophic backtracking*).
 
-Many regex engines evaluate patterns using *backtracking*. When part of a match fails, the engine backs up and tries another way of splitting the input. When a pattern lets the matcher split the same failing input in many different ways, the number of attempts can grow super-linearly (often exponentially) as the input gets longer.
-
-That's a *regular expression denial of service* (ReDoS). Here, Gunicorn runs 4 synchronous worker processes. When a regex takes long enough to match or fail, it ties up a worker inside the matcher. Keep all 4 workers occupied, and ordinary requests pile up behind them.
+The lookup service takes a regex `query` (in JSON bodies up to 4,096 bytes) and runs it case-insensitively against a dictionary word list across 4 synchronous workers. Direct HTTPS connections from your account to `app.internal` are blocked, so requests go through the web interface.

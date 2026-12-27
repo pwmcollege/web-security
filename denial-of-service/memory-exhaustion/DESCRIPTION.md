@@ -1,9 +1,3 @@
-Slow-arriving headers aren't the only way to stall a server. Even when a request arrives right away, parsing and processing it can consume far more memory than the raw request size suggests.
+Structured request bodies take much more RAM than their wire size suggests. Parsing JSON expands compact text into Python objects and buffers before a handler even returns. When a server accepts bodies larger than its memory budget, even a modest burst can trigger heavy garbage collection, swapping, or an out-of-memory kill.
 
-The `POST /log` endpoint expects JSON containing a `message` field, and handles each request in a few steps:
-
-1. Read the request body and parse it into Python objects.
-2. Shallow-copy the top-level object.
-3. Serialize it back into JSON and write the result to a temporary file.
-
-Raw request bytes, parsed objects, and the serialized string can all coexist in memory during that handler, so actual memory use grows well past the body size on the wire. On a single synchronous Gunicorn worker, a request forcing big allocations can tie up or stall the process and leave `/health` waiting.
+Target `app.internal` exposes `POST /log`, which expects a JSON object containing a `message` field, alongside `/health`. Gunicorn runs 1 synchronous worker with a 1-second worker timeout. That catches hung workers quickly, though restarting a stalled process brings its own brief window where nothing is answering.
