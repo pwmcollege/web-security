@@ -270,7 +270,7 @@ jobs:
           done < <(git diff -z --name-only --diff-filter=ACMR "$base" HEAD)
 
           if (( ${#py[@]} > 0 )); then
-            { echo "has_py=true"; echo "py<<__EOF__"; printf '%s\n' "${py[@]}"; echo "__EOF__"; } >> "$GITHUB_OUTPUT"
+            { echo "has_py=true"; (IFS=' '; echo "py=${py[*]}"); } >> "$GITHUB_OUTPUT"
           else
             echo "has_py=false" >> "$GITHUB_OUTPUT"
           fi
