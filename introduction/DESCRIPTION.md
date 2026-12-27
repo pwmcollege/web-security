@@ -1,5 +1,5 @@
-In 1989, Tim Berners-Lee [proposed the World Wide Web at CERN](https://home.cern/science/computing/the-birth-of-the-web/short-history-web/) to help researchers share information across machines. Linked documents let readers jump between computers, and what began as a research tool grew into the platform behind shopping, banking, work, and most of what we run inside a browser.
+Browsers hide a lot of everyday web plumbing. When you talk to a service from a terminal or a script, those details land on you. You have to care who opens the connection and how special characters survive a trip through a URL.
 
-The web runs on exchanges between clients and servers. Your browser uses a URL to identify a resource and sends an [HTTP request](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview) to a server, which returns a response. HTML describes the page's content and links, JavaScript adds behavior in the browser, and the server runs code of its own to look up accounts or save data.
+These challenges build up that groundwork piece by piece, covering how clients and servers talk over raw sockets and HTTP before you dive into full web applications. Supporting layers like DNS, TLS, CDNs, caches, and proxies stay out of the way here so each mechanism is easier to isolate.
 
-For simplicity, that glosses over plenty of other technologies working behind the scenes, such as DNS, TLS, CDNs, caches, and proxies. Before diving into specific web vulnerabilities, this module gives you hands-on practice with the basic techniques and mechanics you'll keep running into across the dojo.
+Small habits around sockets, escaping, and raw bytes pay off constantly once you start pulling real web apps apart.

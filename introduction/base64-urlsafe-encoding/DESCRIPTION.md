@@ -1,13 +1,18 @@
-Sending a short string through a URL is easy enough with percent-encoding. What if you need to send an entire ELF executable, complete with null bytes and other non-printable data?
+Percent-encoding works fine for text with a few reserved characters, though binary data gets messy fast. Bytes like `0x80`, `0xde`, and `0xff` aren't valid UTF-8 on their own, and encoding them expands each byte into three characters. Base64 packs every 3 bytes (24 bits) into 4 printable ASCII characters (6 bits each), keeping overhead near a third.
 
-You could still percent-encode every non-printable byte, though each encoded byte expands into three characters. For larger binary payloads, base64 is much more compact and convenient because every group of three bytes turns into four printable characters.
+Standard Base64 uses `A-Z`, `a-z`, `0-9`, `+`, and `/`, plus `=` padding. All three symbols collide with URL syntax. A `/` splits paths, `+` becomes a space in form-encoded queries, and `=` separates names from values. *URL-safe Base64* (RFC 4648 Section 5) swaps `+` for `-` and `/` for `_` so the alphabet survives URLs without extra escaping.
 
-Standard base64 uses `+` and `/`, and query parsers like Flask's decode a literal `+` as a space, which would force you to percent-encode every `+` as `%2B`. URL-safe base64 avoids that extra step by swapping `+` and `/` for `-` and `_`:
+Python's `base64.urlsafe_b64encode` performs that swap. It returns `bytes` and keeps trailing `=` padding by default:
 
 ```pycon
 >>> import base64
->>> base64.b64encode(b"\xfb\xff")
-b'+/8='
->>> base64.urlsafe_b64encode(b"\xfb\xff")
-b'-_8='
+>>> data = bytes.fromhex("deadbeefc0ffee")
+>>> base64.b64encode(data)
+b'3q2+78D/7g=='
+>>> base64.urlsafe_b64encode(data)
+b'3q2-78D_7g=='
+>>> base64.urlsafe_b64encode(data).rstrip(b"=")
+b'3q2-78D_7g'
 ```
+
+Padding rounds the length up to a multiple of 4. Because the missing count is obvious from the length modulo 4, URL-safe formats often drop `=`. Receivers disagree on that. Some restore missing padding automatically, while stricter decoders reject unpadded strings unless you keep `=` (or escape it as `%3D`).

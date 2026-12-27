@@ -1,8 +1,5 @@
-Once an application manages lots of related records, assigning permissions to every single item becomes difficult to maintain. Instead, apps often attach access rules to a *parent* container, so each *child* item inside inherits permissions from the parent it belongs to. Granting someone access to one parent automatically covers all of its children.
+Managing permissions per item doesn't scale once records nest. Apps attach access rules to a *parent* container instead, so each *child* inside inherits rights from its parent. Access to one folder covers everything inside it.
 
-That model introduces an extra relationship to verify whenever a request names both a parent and a child. Suppose you have access to parent `42`, and a request names both parent `42` and child `31337`, where `31337` actually belongs to parent `99`.
+That adds a relationship check whenever a request names both IDs. Say `alice` owns project `1337`, while another user owns a private project holding comment `42`. When `alice` requests comment `42` under project `1337`, a flawed handler splits the check in two, verifying that `alice` owns project `1337` and that comment `42` exists somewhere in the table.
 
-- Can you access parent `42`? Yes.
-- Does child `31337` exist? Yes.
-
-If the server checks those two conditions separately and doesn't verify that `31337` actually belongs under `42`, parent authorization ends up exposing children that live somewhere else entirely.
+Neither step asked whether comment `42` belongs to project `1337`. Bind both checks into one condition, verifying ownership and the parent-child link together. You can also skip trusting the caller's parent ID altogether and derive ownership straight from the child record.

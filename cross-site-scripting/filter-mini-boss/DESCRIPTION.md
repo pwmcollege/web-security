@@ -2,7 +2,9 @@ When developers try to stop XSS with input filtering, a common first attempt is 
 
 The limitation is that a blocklist can only stop what its author thought to include, and browsers usually offer more than one way to reach the same result.
 
-Blocked elements:
+All checks run case-insensitively against the URL-decoded `msg` query parameter after normalization (described below).
+
+Blocked elements (opening or closing tags, allowing whitespace after `<` or `/`, no closing `>` required):
 
 - `script`, `img`, `svg`, `iframe`, `input`, `object`, `embed`
 - `video`, `audio`, `source`, `track`
@@ -38,18 +40,16 @@ Blocked event handlers (matched as case-insensitive substrings):
 - `onwebkitmouseforcedown`, `onwebkitmouseforceup`, `onwebkitmouseforcewillbegin`, `onwebkitneedkey`, `onwebkitplaybacktargetavailabilitychanged`, `onwebkitpresentationmodechanged`
 - `onwebkittransitionend`, `onwebkitwillrevealbottom`, `onwheel`
 
-`autofocus` is also blocked.
+Blocked attributes and style keywords (case-insensitive substrings):
 
-Blocked attributes and style keywords:
-
-- `style`, `animation`, `keyframes`, `content-visibility`
+- `autofocus`, `style`, `animation`, `keyframes`, `content-visibility` (with or without the hyphen)
 - `transition`, `transform`
 
-Blocked shadow DOM primitives:
+Blocked shadow DOM primitives (case-insensitive substrings):
 
 - `shadow`, `slot`
 
-Blocked JavaScript APIs and globals (matched as case-insensitive substrings, with optional whitespace before `(` in calls like `open(`):
+Blocked JavaScript APIs and globals (case-insensitive substrings, optional whitespace before `(` in calls like `open(`):
 
 - `fetch`, `XMLHttpRequest`, `sendBeacon`
 - `location`, `open()`, `assign()`, `replace()`, `pushState`, `replaceState`
@@ -67,7 +67,7 @@ Blocked JavaScript APIs and globals (matched as case-insensitive substrings, wit
 - `media`, `Image`, `Audio`, `Video`, `Track`, `Source`, `Bitmap`, `Canvas`, `Blob`, `File`
 - `navigator`, `geolocation`, `navigation`, `postMessage`, `document`, `window`, `globalThis`, `global`, `self`, `this`, `top`, `parent`, `frames`, `form`, `element`, `constructor`
 - `eval`, `Function`, `setTimeout`, `setInterval`, `import`
-- calls to `alert`, `confirm`, `prompt`, and `print` (including backtick calls)
+- calls to `alert`, `confirm`, `prompt`, and `print` (including backtick calls, with optional whitespace before `(` or `` ` ``)
 
 The `javascript:` URL scheme is banned, including variants containing ASCII whitespace or control characters. Nested percent encoding, HTML entities, JavaScript Unicode, hexadecimal, octal, simple, identity, and line-continuation escapes, and null bytes are normalized before these checks.
 

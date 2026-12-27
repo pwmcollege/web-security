@@ -1,5 +1,5 @@
-Writing an arbitrary file through an archive lets you overwrite files on disk, yet overwriting a file doesn't always change a running web server right away. Web servers don't have to read templates, configuration, or static assets from disk on every incoming request.
+Writing an arbitrary file through an archive lets you overwrite files on disk, yet overwriting a file doesn't always change a running web server right away. Servers don't have to read templates, configs, or static assets from disk on every request.
 
-Instead, an application often loads those files into memory once at startup and serves every future request from the in-memory copies. That skips repeated filesystem lookups and keeps responses fast and predictable.
+Instead, an app often loads those files into memory once at startup and serves every request from those copies. That skips repeated disk lookups and splits what sits on disk from what the running process uses.
 
-It also splits what's sitting on disk from what the running process actually uses. Even if you modify an already-loaded file on disk, the server keeps serving its original in-memory copy until it restarts or explicitly reloads it. That makes it worth paying attention to what the running system *does* read fresh from disk.
+Changing an already-loaded file won't affect the server until a restart or reload. Pay attention to what the running system *does* read fresh from disk.

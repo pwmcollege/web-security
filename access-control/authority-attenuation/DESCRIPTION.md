@@ -1,5 +1,5 @@
-Many applications let certain users delegate access, inviting collaborators or assigning roles. For that to stay safe, a user who grants access shouldn't be able to hand out more authority than they hold themselves.
+Many apps let users delegate access, inviting collaborators or assigning roles. A basic guardrail keeps delegation from escalating: nobody should be able to grant more authority than they hold.
 
-That principle is *authority attenuation*, meaning delegated rights can match or narrow what the grantor holds, never expand it. If you can assign a role that carries extra rights you don't hold, a restricted account can pass that role to a second account, which can then grant back the access the first account couldn't claim directly.
+That rule is *authority attenuation*. Delegated rights can match or narrow the grantor's rights, never widen them. Take an API-key system where an editor holds read and write bits, not the admin bit. Minting a key with the admin bit breaks attenuation right away, even if a preset role enables it by default.
 
-Systems often go one step further and separate holding a permission from passing it along. Just because you can use a feature doesn't mean you should be able to grant it to someone else.
+Systems often go a step further and split holding a permission from passing it along. Being allowed to use a feature doesn't mean you should be allowed to grant it to someone else.

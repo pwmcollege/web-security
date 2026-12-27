@@ -1,7 +1,5 @@
-Web applications build HTML pages dynamically, and sooner or later something you typed gets placed into one of them. When it's properly escaped, input like `<b>pwn</b>` displays safely as literal text.
+Template engines usually escape special characters automatically, so `<b>alice</b>` prints as plain text (`&lt;b&gt;alice&lt;/b&gt;`). Turning that escaping off hands the browser raw HTML instead.
 
-When it isn't escaped, the browser treats your input as real HTML, and if you include JavaScript, the browser runs that too. That's *Cross-Site Scripting* (XSS).
+Inside a `<div>` body, the HTML parser looks for angle brackets that open new tags. Unescaped markup becomes real DOM elements alongside the page's own tags. Any script that runs gets the full privileges of that origin.
 
-In *reflected XSS*, your input comes right back inside the HTTP response for the request you sent, usually through a link or query parameter. Here, your message is placed directly into the page body without escaping.
-
-Triggering a JavaScript `alert()` dialog is the standard proof of concept for verifying your code ran in the browser, and it's what earns the flag here.
+The victim browser opens a link you supply on the app's origin and waits up to one second for an `alert()` dialog, printing the flag if one appears.

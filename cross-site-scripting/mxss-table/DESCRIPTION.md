@@ -1,7 +1,11 @@
-An HTML sanitizer tries to make untrusted markup safe by parsing it into a tree, removing disallowed tags and attributes, and serializing the cleaned tree back into an HTML string.
+A common XSS defense parses untrusted input into a DOM tree, strips disallowed tags and attributes, and serializes the result back to HTML. That assumes re-parsing the serialized string produces the exact same tree.
 
-That approach only holds if the browser interprets the serialized output the exact same way the sanitizer did. When harmless-looking output changes meaning and turns into executable markup on the second parse, that's *mutation XSS* (mXSS).
+HTML5 doesn't always preserve that round-trip. When a browser parses the output via `innerHTML`, it can build a different tree than the sanitizer saw, turning inert text into executable markup. That shift between passes is *mutation XSS* (mXSS).
 
-Here, your input gets parsed twice, once on the server by Python's `html5lib` (through BeautifulSoup) and a second time in the browser when `innerHTML` writes the sanitized string into the page.
+Strict nesting rules inside `<table>` are a classic trigger. Unexpected child content gets relocated outside the table (*foster parenting*).
 
-Tables are a well-known place where HTML parsers have strict rules. Unexpected elements inside a table can be moved outside it (*foster parenting*), completely changing how the second parse reads the same markup.
+```html
+<table>alice<tr><td>42</td></tr></table>
+```
+
+An HTML5 parser lifts `alice` out ahead of `<table>` before serializing. Combined with raw-text elements or foreign content namespaces, restructuring between the two parses can drop text into a completely different parsing mode the second time around.

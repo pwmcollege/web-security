@@ -1,7 +1,5 @@
-Suppose you create a record on a web app and get ID `1337`. Create another one a week later and you get `1340`. That already tells you something the app never meant to share. Even without internal statistics, two other records were created between yours.
+An app doesn't have to show you a link to hand over a record. When a handler skips ownership checks, the only barrier left is figuring out which identifier to ask for.
 
-That happens whenever an application uses *sequential identifiers*, assigning each new record the next integer in line (`1, 2, 3, ...`). They're easy for databases to generate automatically and convenient to read while debugging, which is why they show up everywhere.
+That barrier drops fast with *sequential identifiers*, where each new row gets the next integer in line. Databases generate them effortlessly and they read nicely in logs. Create one record to get `1337` and another a week later to get `1340`, and you already know `1338` and `1339` sit right between them.
 
-On its own, leaking how busy an application is might only be mildly sensitive. The bigger problem appears when those same endpoints are vulnerable to an IDOR. With sequential IDs, an attacker doesn't have to guess what identifier to try next or spend time searching an enormous space of possibilities.
-
-In the example above, IDs `1338` and `1339` are sitting right between the two records you already received.
+Sequential IDs aren't broken by themselves. When every route verifies ownership, guessing `1338` only earns a refusal. Teams still avoid exposing them in public URLs when they don't want to leak activity counts. Authorization is what keeps records private, linked or not.

@@ -1,5 +1,5 @@
-In the last level, you could connect straight to a port the target was listening on. Now suppose a firewall only permits new incoming connections to the web port (`443`), while still allowing the server to open outgoing connections.
+A *reverse shell* flips who waits and who dials out. Your machine listens on a port, and the target opens the outbound TCP connection to you. Because the target initiated the connection, stateful firewalls allow traffic both ways while still dropping unsolicited inbound connections.
 
-The website itself stays reachable, yet a bind shell listening on another port can't be reached from outside. A *reverse shell* flips the direction of the connection.
+Once the handshake finishes, direction doesn't matter. TCP moves bytes both ways, so the remote process attaches its shell's standard input, output, and error to that outbound socket just like an incoming one. Your terminal sends commands and prints whatever comes back.
 
-You start a listener yourself, and the target connects out to you with its shell attached. Because the target initiated the connection, a stateful firewall allows traffic in both directions over it while still blocking new incoming connections to other ports.
+Because nobody is waiting if your listener isn't started first, a target that gets refused right away will usually retry after a short pause. Make sure your listener matches the target's address and port, and notice whether it exits after one session or keeps accepting new ones.

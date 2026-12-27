@@ -1,5 +1,9 @@
-With reflected and stored XSS, the server is the one inserting untrusted input into the HTML response. *DOM-based XSS* leaves the server out of the injection altogether. The vulnerable code lives in the page's own JavaScript, which reads untrusted data in the browser and passes it to a sink that interprets it as HTML.
+Everything starting at `#` in a URL stays strictly inside the browser.
 
-Here, the page reads `location.hash` (the fragment after `#` in the URL), URL-decodes it with `decodeURIComponent`, and assigns it directly to an element's `innerHTML`. Because browsers don't send the `#` fragment to the server, the payload never even appears in an HTTP request.
+```text
+https://example.internal/notes#item=42
+```
 
-One useful HTML quirk to keep in mind is that `innerHTML` won't execute bare `<script>` tags, though HTML offers other ways to trigger JavaScript.
+When a browser opens that address, the HTTP request only asks for `/notes`. Server logs, templates, and request filters never see `#item=42`. Client-side JavaScript can read it through `window.location.hash`, decode it (for example with `decodeURIComponent`), and drop it into the page.
+
+Handing untrusted fragment text to an HTML-parsing sink like `innerHTML` creates *DOM-based cross-site scripting*. The server sent a clean static page, yet the browser still parses the fragment into live DOM nodes on that origin. Note that `innerHTML` doesn't execute bare `<script>` tags, though it still builds ordinary elements and attributes.

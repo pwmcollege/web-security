@@ -1,5 +1,3 @@
-Cloud hosting providers pack many customers onto the same physical machine to keep hardware costs down. Virtual machines and containers look isolated on the surface, yet underneath they still share CPU cores, memory bandwidth, and storage I/O. Keeping tenants from starving each other becomes part of keeping services reliable.
+Network isolation blocks direct packets, not resource contention. Workloads sharing a kernel still draw from common pools of CPU time, memory, disk space, I/O bandwidth, process slots, and file descriptors. Starve one pool, and a separate service stalls without receiving a packet from you (the [*noisy neighbor*](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor) problem).
 
-When one tenant hogs a shared resource, another tenant's application can slow down sharply even though its own traffic hasn't changed at all. That's the [*noisy neighbor*](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor) problem.
-
-Your account can't reach `app.internal` over the network here, while the monitor can still query `/health`. Your programs still run on the same host, sharing its CPU, memory, and storage with the service.
+Your account can't reach `app.internal` over the network, though the health monitor can still query `/health`. The target runs 1 threaded worker (`gthread`) with 4 threads on the same host, sharing the underlying kernel and resources with your processes.

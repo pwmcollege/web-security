@@ -1,3 +1,5 @@
-Removing unwanted substrings is a common alternative to rejecting requests outright. Instead of returning an error whenever a forbidden sequence appears, a filter scans the path once and removes matches so ordinary paths still work.
+Rejecting bad paths outright isn't always what developers do. Some strip traversal substrings out of the input before joining it onto a base directory, hoping ordinary filenames keep working.
 
-A single search-and-replace pass only inspects the string as it originally arrived. Picture stripping `"bad"` once from `"bbadad"`. The middle `"bad"` disappears, leaving the outer `"b"` and `"ad"` pressed together into a brand-new `"bad"`. Because the filter never re-checks the string it just produced, whatever the replacement pass accidentally creates goes straight to the rest of the app.
+A single non-recursive replacement edits text instead of checking what the result means. Removing a substring pulls the characters on either side of it together. That can create a fresh match the filter already passed.
+
+Consider a toy filter that removes `pwn` once from a string. Hand it `ppwnwn`, and removing the middle `pwn` snaps the leftover edges together into `pwn`, untouched. When a rewritten path goes straight to disk without another check, the OS opens whatever string came out the other end.

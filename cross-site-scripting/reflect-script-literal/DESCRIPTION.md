@@ -1,3 +1,3 @@
-This level uses the same nonce-protected `<script>` block as the previous one, except the value is wrapped in backticks instead of double quotes. In JavaScript, a backtick-quoted string is called a *template literal*.
+This level uses the same nonce-protected `<script>` block, except the value sits inside backticks instead of double quotes. In JavaScript, a backtick-quoted string is a *template literal*.
 
-HTML-escaping is also turned on for this line, which converts characters like `<` and `"` into HTML entities. Because backticks aren't special to HTML-escaping, they pass through untouched. Template literals follow different parsing rules than single- or double-quoted strings in JavaScript, giving them features ordinary strings don't have.
+HTML escaping converts `<`, `>`, `&`, `'`, and `"` into HTML entities, leaving backticks untouched. Separately, the HTML parser hands raw text inside `<script>` tags straight to JavaScript without decoding HTML entities first. That's why template literals matter here. They follow different parsing rules than single- or double-quoted strings, so they aren't limited to static text.

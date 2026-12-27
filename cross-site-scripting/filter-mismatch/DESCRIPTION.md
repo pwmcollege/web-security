@@ -1,3 +1,5 @@
-Instead of scanning for a list of risky patterns, this server checks that your input parses as plain text with no HTML elements at all.
+Input sanitization breaks whenever a server and a browser disagree about what a string contains. Parsing input differently on each side lets markup survive validation and activate later in the browser.
 
-Find a way to read the flag cookie without introducing any HTML tag.
+This server decodes JavaScript Unicode escapes (`\uXXXX` and `\u{...}`), parses the result with `html5lib`, and accepts it only as a single plain-text node with no HTML tags. It then renders the parsed text directly.
+
+Find a way to read the flag cookie without introducing any HTML tag that the server parser recognizes.

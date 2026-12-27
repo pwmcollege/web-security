@@ -1,11 +1,14 @@
-When you send data inside a URL, the query parser can mistake part of your value for URL syntax. Suppose you want the `order` parameter to hold `fish&chips`.
+URLs reuse punctuation as structure. In a query string, `?` starts parameters, `&` splits pairs, and `=` separates names from values. Raw spaces aren't allowed in HTTP request lines, and `#` starts a client-side fragment. Browsers and higher-level HTTP clients (like `curl`) strip everything from `#` onward before sending the request.
 
-If you request `/?order=fish&chips`, a typical query parser treats `&` as the separator starting a second parameter, leaving `order` set to just `fish`.
+*Percent-encoding* carries those characters as data instead of syntax. Write each UTF-8 byte as `%` followed by two hex digits (lowercase decodes the same as uppercase). A space (`0x20`) becomes `%20`, `&` becomes `%26`, `=` becomes `%3D`, and `#` becomes `%23`.
 
-*Percent-encoding* solves that by representing a byte as `%` followed by two hexadecimal digits. Writing `&` as `%26` gives `/?order=fish%26chips`. The parser splits parameters before decoding values, so `order` comes out as `fish&chips`.
+Two characters cause extra surprises in query strings. Under `application/x-www-form-urlencoded` rules, most web frameworks decode `+` as a space, so a literal plus has to travel as `%2B`. The `%` marker itself needs `%25`, because the decoder reads the two digits after `%` as hex.
 
-A few other characters need special handling in URLs too:
+To deliver a `note` parameter holding the exact text `c0ffee+1 50%`, the request line looks like this:
 
-- `%`: encode a literal percent sign as `%25`.
-- `+`: query parsers decode `+` as a space, so encode a literal plus as `%2B` (spaces can also be `%20`).
-- `#`: starts a URL fragment that browsers and typical HTTP clients don't send to the server, so encode it as `%23`.
+```http
+GET /?note=c0ffee%2B1%2050%25 HTTP/1.1
+Host: example.invalid
+```
+
+Check helper defaults before trusting them. In Python, `urllib.parse.quote` encodes spaces as `%20` and leaves `/` alone unless you pass `safe=""`. `urllib.parse.quote_plus` turns spaces into `+` and escapes `/` as `%2F`.
