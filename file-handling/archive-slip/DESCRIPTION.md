@@ -1,5 +1,9 @@
-Unpacking an uploaded archive into a temporary scratch folder feels safe at first glance. You create a fresh directory, extract the archive inside it, read whatever files you need, and delete the folder when you're done so nothing leaks into the rest of the server.
+Single-file uploads are easy to keep contained. The server ignores the client's filename and stores bytes under a random ID like `deadbeef`. Archive extraction breaks that habit by joining an extraction root with each member's stored path to preserve nested folders.
 
-An archive doesn't just store bare filenames, though. Every entry carries a *path*, and the extractor resolves that path to decide where on disk to place each file entry. If the extractor doesn't confirm that the final destination stays inside the scratch folder, an entry can break out and write somewhere else entirely.
+Archive headers don't keep member names inside the destination folder. Even when an extractor rejects links or leading slashes, a relative name carrying `..` segments can climb out when joined and written.
 
-That turns ordinary unpacking into an *arbitrary file write*, a vulnerability known as *Zip Slip*. Despite the name, it isn't specific to `zip` files. The exact same flaw affects `tar` archives and other archive formats too.
+That makes unpacking an *arbitrary file write*, known as *Zip Slip*. Unlike read-only traversal, writing lets attacker-controlled bytes create or overwrite files wherever the server process has write permission. Any file read back later can be modified.
+
+---
+
+**Fun fact.** Despite the name, Zip Slip isn't unique to ZIP files. TAR and its compressed variants expose the same flaw whenever an extractor trusts member paths without checking where the resolved write lands.

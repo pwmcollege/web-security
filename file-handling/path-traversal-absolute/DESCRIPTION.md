@@ -1,5 +1,5 @@
-This time, the filter doesn't try to rewrite or clean up the path at all. If it spots `..` anywhere in the input, it rejects the entire request before touching the filesystem. A normal request like `docs/readme.txt` still works because it's a *relative* path, meaning it names a location starting from a base directory the server already chose.
+Filesystems handle two kinds of paths. A *relative path* like `notes/42.txt` starts from a base directory. An *absolute path* starts with `/` and anchors at the filesystem root.
 
-As long as the lookup truly starts inside that base directory, a relative path without parent-directory jumps can only walk downward into its subdirectories.
+Standard path-joining helpers exist to avoid double slashes and handle platform rules. They also follow a quirk that trips people up. Pass an absolute path as the second argument, and the helper drops the base directory completely. It works like running `cd /var/data` from `/srv/home/alice`, landing in `/var/data` instead of `/srv/home/alice/var/data`.
 
-That guarantee depends on how the language and operating system actually join a base directory with a requested path. Passing an unexpected kind of path into a join function doesn't always stay anchored to the base directory.
+Plain string concatenation behaves differently. Gluing `/` between two strings yields `//`, which Unix collapses inside the base directory. A path joiner discards the prefix instead, so filtering only upward segments leaves rooted paths untouched.
