@@ -1,0 +1,1 @@
+../../../path-traversal-alias/public/static/app.js

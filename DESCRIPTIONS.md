@@ -135,5 +135,22 @@ the same template.
 
 Verify names, limits, units, and outputs against supplied facts, source, or a
 small independent test—never solve or exploit a challenge to verify a claim.
-Never invent transcripts, paths, or randomized values. Re-run the substitution
-test across title, prose, examples, and hints together before finishing.
+Never invent transcripts, paths, or randomized values. Pick example paths and
+names that do not collide with unrelated routes, proxies, or assets in the
+challenge config. Re-run the substitution test across title, prose, examples,
+and hints together before finishing.
+
+For new batches and rewrites, pair three checks before wrapping up:
+
+1. **Automated batch scan:** check LF endings, single-line paragraphs, banned
+   punctuation and crutches, repeated words or toy values across sibling files,
+   sentence-length stats (median, max, and consecutive `≤9`-word pairs), and
+   source-derived spoiler tokens.
+2. **Independent blind review:** have a fresh reviewer that did not draft the
+   text verify every technical claim against the challenge source and config,
+   re-run the substitution test, check display-order callbacks, and flag dry
+   voice or repetitive paragraph templates across the batch.
+3. **Blind A/B comparison (for rewrites):** randomize the order of old and new
+   drafts without labeling which is which, grade both on accuracy, clarity,
+   voice, and restraint, and merge only verified wins. Fix flagged defects and
+   re-score before finishing.

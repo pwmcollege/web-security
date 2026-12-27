@@ -35,7 +35,8 @@ Public CDNs are for local prototypes only.
 ## Typography
 
 Use Geist sans-serif and functional copy. No slogans, filler badges, or
-decorative footers.
+decorative footers. Avoid middle-dot (`·`) separators in UI copy, metadata, and
+titles; use natural phrasing, commas, spacing, or a plain hyphen (`-`) instead.
 
 ## Colors
 

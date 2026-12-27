@@ -1,0 +1,48 @@
+@theme {
+    --font-sans: "Geist Variable", Geist, system-ui, sans-serif;
+    --color-ink: #18181b;
+    --color-muted: #606069;
+    --color-field: #f0f0f2;
+    --color-edge: #e4e4e7;
+    --color-rule: #ededf0;
+    --color-danger: #9f1239;
+    --color-danger-surface: #fff1f2;
+    --shadow-floating: 0 0.0625rem 0.25rem rgb(24 24 27 / 8%), 0 0.375rem 1.125rem rgb(24 24 27 / 7%);
+}
+
+@layer base {
+    button, summary { @apply cursor-pointer; }
+
+    button:disabled { @apply cursor-wait opacity-55; }
+
+    :focus-visible { @apply outline-solid outline-2 outline-ink outline-offset-2; }
+
+    a:focus-visible { @apply outline-offset-0; }
+
+    :root[data-pointer] :focus-visible { @apply outline-none; }
+}
+
+@utility destructive {
+    @apply text-danger outline-danger hover:bg-danger-surface disabled:hover:bg-transparent;
+}
+
+@utility wordmark {
+    @apply -mx-1.5 inline-flex flex-none items-center rounded-lg px-1.5 py-1 text-xl;
+    @apply leading-none font-extrabold tracking-tight;
+}
+
+@utility icon { @apply inline-block flex-none stroke-[1.5]; }
+
+dialog {
+    width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+    position-area: bottom center;
+    position-try-fallbacks: flip-block;
+}
+
+@media (forced-colors: active) {
+    .brand-dot {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+}
