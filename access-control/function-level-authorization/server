@@ -264,9 +264,7 @@ def initialize_database():
         create_account("guest", "password")
         admin = create_account("admin", secrets.token_hex(64))
         staff = new_drive("Course staff", admin)
-        db.execute(
-            "INSERT INTO members VALUES (?, ?, 'viewer', 0, 0)", (staff, hacker)
-        )
+        db.execute("INSERT INTO members VALUES (?, ?, 'viewer', 0, 0)", (staff, hacker))
 
         entry = add_entry(staff, None, "flag", "file")
         db.execute("UPDATE entries SET confidential = 1 WHERE id = ?", (entry,))

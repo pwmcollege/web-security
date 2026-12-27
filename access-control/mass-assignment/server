@@ -946,9 +946,10 @@ def update_message_copy(mail_id):
     owner = session["username"]
 
     with get_db() as db:
-        columns = {
-            row["name"] for row in db.execute("PRAGMA table_info(copies)")
-        } - {"id", "owner"}
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(copies)")} - {
+            "id",
+            "owner",
+        }
         values = {}
 
         for key, value in request.form.items():

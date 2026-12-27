@@ -263,9 +263,7 @@ def initialize_database():
         create_account("guest", "password")
         admin = create_account("admin", secrets.token_hex(64))
         staff = new_drive("Course staff", admin)
-        db.execute(
-            "INSERT INTO members VALUES (?, ?, 'viewer', 1, 0)", (staff, hacker)
-        )
+        db.execute("INSERT INTO members VALUES (?, ?, 'viewer', 1, 0)", (staff, hacker))
 
         team = add_entry(staff, None, "Team", "folder")
         restricted = add_entry(staff, team, "Restricted", "folder")
