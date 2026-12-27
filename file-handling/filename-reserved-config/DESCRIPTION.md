@@ -1,0 +1,3 @@
+Blocking `.php` stops someone from uploading a new program. Yet it's easy to forget that web servers and runtimes also read reserved config files sitting inside a directory. On Apache (when `AllowOverride` is enabled), a `.htaccess` file can rewrite routes or change file handlers for that folder. Under PHP with CGI or FastCGI, `.user.ini` loads `PHP_INI_PERDIR` and `PHP_INI_USER` settings. Those apply to scripts in that folder and its subdirectories within `DOCUMENT_ROOT`.
+
+By default, PHP caches `.user.ini` for 300 seconds, while a server can lower or disable that TTL so edits apply immediately. Keeping uploads out of code directories and refusing dotfiles prevents untrusted files from reconfiguring scripts you trust.

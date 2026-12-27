@@ -1,0 +1,16 @@
+#!/bin/bash
+
+find -L /challenge -type d -exec chmod 0755 {} +
+find -L /challenge -type f -exec chmod 0444 {} +
+
+echo -e "127.0.0.3\tchallenge.internal" >>/etc/hosts
+echo -e "127.0.0.2\tcdn.internal" >>/etc/hosts
+
+mkdir -p /var/lib/pages/site /var/lib/pages/log /var/lib/pages/tmp
+cp /challenge/public/index.php /var/lib/pages/site/index.php
+chmod 0700 /var/lib/pages /var/lib/pages/site /var/lib/pages/log /var/lib/pages/tmp
+chmod 0444 /var/lib/pages/site/index.php
+
+/opt/cdn/server &
+php-fpm -R -y /challenge/php-fpm.conf -c /challenge/php.ini
+nginx -c /challenge/nginx.conf

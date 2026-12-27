@@ -159,3 +159,19 @@ Preserve these behaviors in `nginx.conf`, templates, and JS:
 - **Authority and streaming:** Forward `Host`, `X-Forwarded-For`,
   `X-Forwarded-Host`, and `X-Forwarded-Proto`. For SSE/streaming, keep
   `proxy_buffering off` and an extended `proxy_read_timeout`.
+
+## PHP-FPM and nginx
+
+- Use the image’s unversioned `php`, `php-fpm`, and `/etc/php/current` paths
+  rather than versioned paths such as `php-fpm8.5` or `/etc/php/8.5`, so PHP
+  upgrades do not require updating challenges.
+
+- Keep `php-fpm` isolated from `nginx` (`www-data`) using the image’s `php`
+  system user and group, and keep PHP-writable runtime directories at `0700`
+  owned by `php:php` so UID 1000 cannot modify them directly.
+
+- Connect `nginx` to `php-fpm` over the Unix socket `/run/php/php-fpm.sock`
+  (`php:www-data`, mode `0660`), never a loopback TCP port. Start `php-fpm`
+  with a minimal per-challenge config (`php-fpm -c /challenge/php.ini`) when
+  overriding defaults such as `allow_url_include`, `display_errors`, or
+  `session.save_path`.

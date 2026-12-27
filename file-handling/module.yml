@@ -24,10 +24,52 @@ resources:
   - id: path-traversal-strip
     name: Trim Reaper
     type: challenge
+  - id: path-traversal-prefix
+    name: Close Enough
+    type: challenge
+  - id: path-traversal-alias
+    name: Off by Slash
+    type: challenge
+  - type: header
+    content: Unsafe File Names
+  - id: filename-extension-confusion
+    name: Split Personality
+    type: challenge
+  - id: filename-reserved-config
+    name: Hidden Settings
+    type: challenge
+  - id: filename-option-injection
+    name: Flagged
+    type: challenge
+  - type: header
+    content: Local File Inclusion
+  - id: lfi-wrapper
+    name: Filter Bubble
+    type: challenge
+  - id: lfi-poison
+    name: Well Poisoned
+    type: challenge
+  - id: lfi-log-poison
+    name: Log Jam
+    type: challenge
+  - id: lfi-filter-chain
+    name: Stream of Consciousness
+    type: challenge
+  - type: header
+    content: Remote File Inclusion
+  - id: rfi-include
+    name: Remote Control
+    type: challenge
+  - id: rfi-extension-append
+    name: Afterthought
+    type: challenge
   - type: header
     content: Archive Handling
   - id: archive-symlink
     name: Sticky Trickery
+    type: challenge
+  - id: archive-hardlink
+    name: Hard to Follow
     type: challenge
   - id: archive-slip
     name: Slippery Zippery

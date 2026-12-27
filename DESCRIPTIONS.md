@@ -14,19 +14,24 @@ assumption breaks—never clipped 40–60-word telegrams.
 
 Prefer situation-neutral explanations (accounts, records, requests, headers,
 parent/child containers) over invented fables like a friend's store, a college
-TA, or a wedding invite. Use playful classic toy values (`1337`, `31337`, `42`,
-`deadbeef`, `c0ffee`, `pwn`, `alice`) instead of bland or random-looking
-placeholders.
+TA, or a wedding invite. Use 1–2 playful classic toy values (`1337`, `31337`,
+`42`, `deadbeef`, `c0ffee`, `pwn`, `alice`) per short description instead of
+bland placeholders or stuffing several into one paragraph or URL.
 
 Keep code blocks for concrete wire formats, headers, or REPL outputs where the
-syntax itself is the lesson (for example, `Set-Cookie`/`Cookie` HTTP lines or
-encoding output). Skip decorative ASCII diagrams for fictional scenarios.
+syntax itself is the lesson (for example, `Set-Cookie`/`Cookie` HTTP lines,
+including `Host: example.invalid` on HTTP/1.1 requests, or encoding output).
+Skip decorative ASCII diagrams for fictional scenarios.
 
 Avoid fake enthusiasm, cheerleading exclamation marks (`Neat, right?`, `Sounds
 fine!`, `Great!`, `Nope!`), GPT contrast clichés (`The catch is`, `doesn't tell
-the whole story`, parallel aphorism closers), and long em-dash chains. Aim for
-smooth, readable prose mixing natural explanatory sentences with shorter beats
-where they fit naturally—never forced staccato fragments.
+the whole story`, parallel aphorism closers), semicolons, unnecessary inline
+prose colons (save colons for list headers and code-fence lead-ins), and em- or
+en-dashes. Also cut repeated AI/stock crutches (`Suppose`, `Imagine`, `Think
+of`, `Here,`, `The problem is`, `actually`, `simply`, `silently`, `far more`,
+`underneath`, `on its own`, `at the cost of`). Aim for roughly a 14–16-word
+median sentence length, breaking up `~35+`-word tangles and `~95+`-word
+paragraphs while avoiding back-to-back short (`≤9`-word) staccato pairs.
 
 ## Context, callbacks, and scope
 
@@ -43,7 +48,9 @@ where they fit naturally—never forced staccato fragments.
      then introduce the fix and any tradeoff that matters. Introduce terms in
      the sentence explaining what they do.
    - *Follow-up:* state only what changed—new scale, new tool, changed rule,
-     new combination, or plain practice. Do not re-derive old rules.
+     new combination, or plain practice. Do not re-derive old rules or add
+     status recaps (`"still X"`, `"again"`, `"back in the page"`, `"from the
+     previous level"`, `"unchanged"`).
 
 ## Facts, teaching, and assessment
 
@@ -58,17 +65,21 @@ Keep these three distinct:
    infrastructure that isn't part of the concept being taught.
 2. **The idea being taught:** concrete syntax and one complete example on a
    different input, plus why a convention holds. Do not leak payload shapes,
-   exact bypasses, or side-channel paths (for example, don't name `/tmp` as the
-   sandboxed directory when file drops are an earlier bypass, or mirror the
-   exact library call and regex shape from the server).
+   exact bypasses, or side-channel paths (for example, don't name a private
+   temporary directory when file drops are an earlier bypass, reskin a server's
+   exact exploit flow or role/route names into the example, or mirror an exact
+   library call, SQL structure, or regex shape from the server).
 3. **The work being assessed:** stop before deciding for the student. Run the
    **substitution test**: swap the example's nouns and numbers for the real
    ones—would the student still have to do the intended thinking?
 
 - **Filter/blocklist series:** use one clean, uniform intro/outro mold across
   the series where only the filter list, CSP, normalization rules, and runtime
-  constraints expand. Verify every listed constraint matches the server's exact
-  regex scope and attributes.
+  constraints expand. Put each blocklist level's exact input scope in the same
+  standalone paragraph (for example, URL-decoded query parameter vs. normalized
+  input vs. element text or raw inner contents, without naming parser helper
+  methods), and state word-bounded vs. substring matching and optional
+  whitespace rules accurately.
 
 - **Interactive drills:** teach the concept, then hand off; let the program
   narrate its prompts and formats.
@@ -98,8 +109,8 @@ Keep these three distinct:
   paragraphs.
 - Match sibling emphasis (`*asterisks*` vs. `_underscores_`) and code-fence
   language tags.
-- Prefer "The problem is" over "The trouble is." when it fits naturally; do
-  not force it into a catchphrase.
+- Prefer plain prose transitions over catchphrases (including "The problem
+  is" or "The trouble is.").
 - Optional historical or technical side notes may appear as a `**Fun fact.**`
   paragraph after a single `---` separator when they add real context.
 - Provide a non-empty `DESCRIPTION.md` at both the module level
@@ -113,14 +124,33 @@ Keep these three distinct:
 
 ## Edit pass and verification
 
-Trim filler announcements ("In this challenge, you'll learn…"), mastery
-promises, generic warnings, and ceremonial endings. Replace passive fog with
-concrete actors showing who reads which value and what happens next. If a
-paragraph fits five other challenges with swapped nouns, add the missing
-concrete detail. Vary structures across a batch instead of repeating the same
-template.
+When rewriting an existing description, draft from the concept and verified
+facts instead of paraphrasing old paragraphs in place (which carries over stale
+recaps and cadence). Trim filler announcements ("In this challenge, you'll
+learn…"), mastery promises, generic warnings, and ceremonial endings. Replace
+passive fog with concrete actors showing who reads which value and what happens
+next. If a paragraph fits five other challenges with swapped nouns, add the
+missing concrete detail. Vary structures across a batch instead of repeating
+the same template.
 
 Verify names, limits, units, and outputs against supplied facts, source, or a
 small independent test—never solve or exploit a challenge to verify a claim.
-Never invent transcripts, paths, or randomized values. Re-run the substitution
-test across title, prose, examples, and hints together before finishing.
+Never invent transcripts, paths, or randomized values. Pick example paths and
+names that do not collide with unrelated routes, proxies, or assets in the
+challenge config. Re-run the substitution test across title, prose, examples,
+and hints together before finishing.
+
+For new batches and rewrites, pair three checks before wrapping up:
+
+1. **Automated batch scan:** check LF endings, single-line paragraphs, banned
+   punctuation and crutches, repeated words or toy values across sibling files,
+   sentence-length stats (median, max, and consecutive `≤9`-word pairs), and
+   source-derived spoiler tokens.
+2. **Independent blind review:** have a fresh reviewer that did not draft the
+   text verify every technical claim against the challenge source and config,
+   re-run the substitution test, check display-order callbacks, and flag dry
+   voice or repetitive paragraph templates across the batch.
+3. **Blind A/B comparison (for rewrites):** randomize the order of old and new
+   drafts without labeling which is which, grade both on accuracy, clarity,
+   voice, and restraint, and merge only verified wins. Fix flagged defects and
+   re-score before finishing.

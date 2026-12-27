@@ -1,0 +1,3 @@
+Limiting uploads to `.txt`, `.csv`, or `.png` keeps the web server from routing them directly to PHP. PHP's `include`, however, doesn't care about extensions. Hand it `schedule.csv` or an image, and it scans every byte for PHP tags, printing ordinary bytes and running anything valid.
+
+That turns into *file inclusion poisoning* whenever you can upload bytes and pass a stored filename into `include`. Even traversal checks that trap paths inside the upload folder won't stop it. Serve uploads as inert data with an accurate `Content-Type` and `nosniff` (plus `Content-Disposition: attachment` for downloads), never through an interpreter.

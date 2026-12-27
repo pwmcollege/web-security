@@ -11,6 +11,7 @@ in full counts; a summary, filename, or another agent’s read does not.
 - [DEVELOPMENT.md](DEVELOPMENT.md): challenge files, shared links, and `.init`.
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md): runtime, deployment, and routing.
 - [GIT.md](GIT.md): staging, signing, and push checks.
+- [WRITEUPS.md](WRITEUPS.md): solution writeup format and local solve verification.
 
 On follow-ups, reuse the guides you still have. If the checkout or working
 files may have changed, compare working-file hashes or reread. After a handoff
