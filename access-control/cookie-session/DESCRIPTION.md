@@ -1,23 +1,22 @@
-Putting your identity right in the URL makes it easy to spot and tamper with. It's also tedious to thread through every link and form across an app. Most web apps carry session information in HTTP *cookies* instead, letting the browser store the value and attach it to future requests on its own.
-
-After login, the server can send back a `Set-Cookie` header in its response:
+Most browsers and servers carry identity in HTTP *cookies* instead of URLs. After checking a password, the server sends back a `Set-Cookie` header with a name-value pair.
 
 ```http
-HTTP/1.1 200 OK
+HTTP/1.1 302 Found
 Set-Cookie: session=deadbeef1337...
 ```
 
-Your browser stores that cookie and automatically includes it in a `Cookie` header on later matching requests (based on the cookie's domain, path, and other attributes):
+From then on, the browser echoes that pair back in a `Cookie` header on later matching requests (based on domain, path, and cookie attributes like `SameSite` and `Secure`).
 
 ```http
-GET /profile HTTP/1.1
+GET /records HTTP/1.1
+Host: example.invalid
 Cookie: session=deadbeef1337...
 ```
 
-That cleans up the address bar, and it saves the server from rewriting every URL on the page. It doesn't move the value out of the user's control, though. A client can edit cookies in browser developer tools or send an arbitrary `Cookie` header from `curl` or Python.
+That cleans up the address bar and bookmarks. It doesn't move the value out of the user's hands. Anyone can edit cookies in their browser or send a hand-built `Cookie` header from `curl`.
 
-If the server doesn't validate the returned cookie against a stored session or a valid signature, moving from URLs to cookies leaves the exact same authentication problem behind.
+Two standard designs fix that. One stores a random session token mapped to the username on the server, so invented values miss the lookup (server-side state is the tradeoff). The other signs the value with a server-only secret key. Any edit breaks the signature, though signed data stays readable unless encrypted, and early revocation takes extra work.
 
 ---
 
-**Fun fact.** Lou Montulli invented HTTP cookies at Netscape in 1994 so online shopping carts wouldn't vanish between page loads. The name comes from "magic cookies," an older computing term for a small chunk of data handed to a program and sent back unchanged.
+**Fun fact.** Lou Montulli invented HTTP cookies at Netscape in 1994 so online shopping carts wouldn't vanish between page loads. The name comes from "magic cookies," an older term for a small token passed around and sent back unchanged.

@@ -1,7 +1,5 @@
-When an application guarantees that usernames are "unique," it usually means no two active accounts can hold the same name at the same time. That guarantee makes sense while an account exists, yet things get trickier once accounts can be deleted and recreated later.
+When an app promises unique usernames, it usually means no two *active* accounts can hold the same name at once. That holds while an account exists. It gets murkier once accounts can be deleted and re-created.
 
-Suppose an old account is removed and a brand-new user registers the same username afterward. To a human, those are obviously two different people. To the application, that depends entirely on how it tracks identity internally.
+Many account systems pair an immutable internal ID (like user `7` or a UUID) with a human-facing handle like `c0ffee`. Delete that old account, and its handle returns to the pool. A newcomer registers `c0ffee` and gets fresh internal ID `42`. To any human, those are two different people.
 
-If the app keyed permissions, ownership, or leftover private data to the username string instead of a permanent internal ID that never gets reused, the database can't tell the new account apart from the old one.
-
-Unless old records tied to a deleted account are cleaned up on deletion, or referenced through a non-recycled internal ID, you can get *identity recycling*, where whoever claims that username next inherits whatever access or data was left attached to it.
+If leftover ownership or permission rows stayed keyed to the reusable handle instead of the internal ID, the database can't tell the two accounts apart. Without cleanup on deletion or a non-recycled key, you get *identity recycling*, handing the newcomer whatever stayed attached to the old handle.

@@ -1,11 +1,12 @@
-When you type a username into a login form, you're only claiming an identity. The server needs evidence before it believes you, so it performs *authentication* first, usually by checking that the password you sent matches the one stored for that account.
+HTTP forgets who you are the moment a login response finishes. `alice` signs in with the right password and lands on her saved notes. A second later, her browser asks for a note with zero built-in memory of that login.
 
-Once your identity checks out, the server knows who is asking and can start deciding what you're allowed to see and do.
+Apps bridge that gap with a *session*. The server issues an unpredictable stored token or a signed value the client can't forge. A shortcut skips that step and puts the username in the URL path instead, reading the name straight from the route.
 
-The password check doesn't carry over on its own, because HTTP is stateless and forgets who you are from one request to the next. To connect all of your later requests to that login, applications normally create a *session*.
+```http
+GET /accounts/alice/notes HTTP/1.1
+Host: example.invalid
+```
 
-After verifying your password, the server issues a session token, either an unpredictable ID stored on the server or a signed value a client can't forge. Your client sends that token along on subsequent requests, giving the server a reliable way to look up your account.
+Checking a password at login only proves who you were during that login request. If later routes trust the username in the path with no session check, swapping `alice` for `pwn` pulls `pwn`'s records. That skips authentication completely (an *authentication bypass*). URL identity also leaks into browser history, server logs, and `Referer` headers.
 
-Sometimes a developer skips that step after login and reads the user's identity directly from the URL instead. If logging in as `alice` sends you to something like `https://example.com/?user=alice`, the page assumes you passed through `/login` to get there.
-
-In practice, neither a browser nor a tool like `curl` has to follow links in order, and nothing stops someone from changing `alice` to another username. When a server trusts a claimed identity without checking a real session, anyone can skip the password check completely, which is an *authentication bypass*.
+Usernames in paths work fine for public profiles. Private account data needs a verified credential outside the URL, checked on every request.

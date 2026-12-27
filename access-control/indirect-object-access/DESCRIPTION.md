@@ -1,7 +1,5 @@
-When developers think about protecting a sensitive record, the first place they usually put an authorization check is its main page or viewer endpoint. If you own record `42`, asking for it loads normally. Swap `42` for `31337`, and the server turns you away with a `403` or `404`. From that view alone, access control looks solid.
+Direct read endpoints are only one way a server touches record `42`. Secondary features that duplicate, export, or summarize a record (like building a PDF summary from an ID) fetch the same row behind the scenes.
 
-Web apps rarely have only one code path that reads or acts on a given record. The same object ID often gets passed into secondary features, such as export, preview, conversion, or other helper endpoints that fetch the row to do their work.
+Say `alice` gets blocked reading record `42` directly, so she submits `42` to a summary generator instead. The handler verifies her destination folder and requested format, skipping whether `alice` may read record `42` itself. Once the server writes that private data into a new item owned by `alice`, normal read checks on her copy succeed.
 
-Developers build those features later or call a low-level database helper directly, skipping the ownership check the main viewer enforces. That's *indirect object access*. Even though the main endpoint refuses to show you record `31337`, another feature acting on the same underlying object lets you reach its data anyway.
-
-Every endpoint that touches a record has to enforce the same authorization rules, not just the page users click first.
+That gap is *indirect object access*. Every code path that loads an object by ID has to check the caller's access to that source record before copying anything out of it.

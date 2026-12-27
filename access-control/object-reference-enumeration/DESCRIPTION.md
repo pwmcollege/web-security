@@ -1,9 +1,7 @@
-One common response to sequential IDs is switching to random identifiers so users can't count activity or predict the next value. Suppose creating two records now gives you `314` and then `042`.
+Switching from sequential numbers to random-looking text stops people from counting activity. A short hex string like `42f` looks far harder to guess than `42` at a glance, so it's easy to skip ownership checks and trust obscurity.
 
-That stops you from telling how many records were created in between, though the leading zero on `042` gives away another detail about how the IDs are formatted.
+Guessability depends on the size of the search space, not how scrambled one ID looks. Hex characters have 16 possibilities (`0` to `9`, `a` to `f`). Three hex digits only cover `4,096` IDs (`000` to `fff`).
 
-If the application reserves a fixed three-digit format for its identifiers, every valid ID sits somewhere between `000` and `999`. Randomness still stops you from predicting which ID will be assigned next. What it doesn't do is make the overall space large enough to resist searching.
+Walking a few thousand candidates by hand is miserable, though a script doesn't mind at all. Testing every candidate in a small space is *enumeration*, and without rate limits or authorization checks, a short loop sweeps the whole range in seconds.
 
-Trying every possible candidate in a small ID space is called *enumeration*. Checking a thousand values by hand in a browser would be miserable, yet a short loop in Python or bash can send them all in seconds.
-
-Unless the ID space is genuinely large enough to make exhaustive searching impractical (or the endpoint properly checks authorization on every request), random-looking short IDs only slow someone down slightly.
+Full-length random identifiers carry much more entropy. A version 4 UUID has 122 random bits, putting brute force out of reach. Short random tokens trade away that margin, and checking ownership against the signed-in account stays essential at any ID length.

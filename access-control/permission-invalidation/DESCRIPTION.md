@@ -1,5 +1,7 @@
-Suppose an application handles account deletion cleanly on the surface. Removing an account deletes its main record and everything directly visible under it. If someone registers that same username later, they start out looking at an empty account.
+Deleting an account looks clean on the surface. Remove the user row, drop everything visible under it, and a fresh registration of that username starts out empty.
 
-Permissions rarely live in just one place, though. Think of a separate shared spreadsheet or cached allowlist copied from the main user directory so lookups stay fast. Removing the primary user record (or changing a role) doesn't clear out those copied entries, so someone holding that username can still open the spreadsheet even though their main account looks completely fresh.
+Permissions rarely live in just one table, though. Apps copy grants into a separate cached allowlist or denormalized permissions table so reads stay fast without expensive joins. Every write, role change, or account deletion then has to keep both copies in sync.
 
-This is *permission invalidation*. Once authorization state is stored in more than one place, revoking access means cleaning up every stale copy too, not just the main account row.
+Miss one cleanup path and stale grants survive after the primary record disappears. Removing a user or downgrading a role can leave old rows pointing at resources that still exist, so anyone matching that entry keeps access even when their main account looks brand new.
+
+That failure is *permission invalidation*. Revoking access means clearing every cached or copied grant too, not just the primary account row.
