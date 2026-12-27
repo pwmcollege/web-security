@@ -2,4 +2,4 @@ Even when untrusted markup reaches the HTML, a [Content Security Policy](https:/
 
 If you inspect the response headers, you'll see `'unsafe-inline'` is absent from `script-src`. That shuts down inline `<script>` blocks and inline `on...=` event handlers right away, so dropping JavaScript directly into markup won't run.
 
-A CSP only restricts what it leaves out. Reading the rest of `script-src` shows which script sources the browser still allows.
+Since a CSP only restricts what it leaves out, reading the rest of `script-src` shows which script sources the browser still allows.

@@ -2,7 +2,7 @@ A common XSS defense parses untrusted input into a DOM tree, strips disallowed t
 
 HTML5 doesn't always preserve that round-trip. When a browser parses the output via `innerHTML`, it can build a different tree than the sanitizer saw, turning inert text into executable markup. That shift between passes is *mutation XSS* (mXSS).
 
-Strict nesting rules inside `<table>` are a classic trigger. Unexpected child content gets relocated outside the table (*foster parenting*).
+Strict nesting rules inside `<table>` are a classic trigger, since unexpected child content gets relocated outside the table itself (*foster parenting*).
 
 ```html
 <table>alice<tr><td>42</td></tr></table>

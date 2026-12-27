@@ -1,6 +1,6 @@
-When each user owns only one set of records, a session cookie tells the server everything it needs. Once an account can work across multiple contexts (a personal workspace beside a shared one), knowing *who* you are isn't enough. The server also needs to know which context you're targeting.
+A couple of challenges back, swapping one ID for another pulled a whole record that wasn't yours. Ownership checks catch that, as long as there's only one pool of records to check against. Once an account can work across multiple contexts, say a personal workspace sitting beside a shared one, just knowing *who* you are stops being enough. The server also needs to know which context you're asking about right now.
 
-A common place to carry that choice is a custom HTTP request header alongside the session cookie.
+A common place to carry that choice is a custom HTTP request header, sent alongside the session cookie.
 
 ```http
 GET /api/items HTTP/1.1
@@ -9,4 +9,4 @@ Cookie: session=c0ffee1337...
 X-Workspace: team
 ```
 
-That design works as long as the server treats the header as a *request*, not proof of permission. Like cookies and URL parameters, HTTP headers come straight from the client and can hold any value. If a handler uses that header to pick what data to load without verifying access, you can reach contexts you shouldn't.
+That design holds up fine as long as the server treats the header as a *request* and nothing more, never as proof of permission by itself. Headers come from the client, same as cookies and URL parameters, and a client can put anything it wants in one. If a handler takes that header at face value to decide what data to load, without separately checking whether you're allowed into that context, trouble follows. You can reach workspaces that were never yours to begin with.

@@ -1,4 +1,4 @@
-Percent-encoding works fine for text with a few reserved characters, though binary data gets messy fast. Bytes like `0x80`, `0xde`, and `0xff` aren't valid UTF-8 on their own, and encoding them expands each byte into three characters. Base64 packs every 3 bytes (24 bits) into 4 printable ASCII characters (6 bits each), keeping overhead near a third.
+Percent-encoding works fine for text with a few reserved characters, though binary data gets messy fast. Bytes like `0x80`, `0xde`, and `0xff` aren't valid UTF-8 unescaped, and encoding them expands each byte into three characters. Base64 packs every 3 bytes (24 bits) into 4 printable ASCII characters (6 bits each), keeping overhead near a third.
 
 Standard Base64 uses `A-Z`, `a-z`, `0-9`, `+`, and `/`, plus `=` padding. All three symbols collide with URL syntax. A `/` splits paths, `+` becomes a space in form-encoded queries, and `=` separates names from values. *URL-safe Base64* (RFC 4648 Section 5) swaps `+` for `-` and `/` for `_` so the alphabet survives URLs without extra escaping.
 

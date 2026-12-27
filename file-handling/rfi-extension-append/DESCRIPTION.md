@@ -1,3 +1,3 @@
-Appending a fixed `.php` suffix to a dynamic `include` looks tidy when you think in local filenames. `about` becomes `about.php`, and the OS insists the path on disk ends with those four characters.
+A fixed `.php` suffix tacked onto a dynamic `include` makes sense only if you're picturing local filenames. `about` becomes `about.php`, and the OS insists the path on disk ends with those four characters.
 
 A URL isn't a flat filesystem path. It splits into a scheme, a host, a path, and optional trailing sections outside the path itself. Suffixing `.php` onto the end lands inside whichever component comes last. Better yet, a remote HTTP server ignores filesystem extension conventions and picks whatever response body it wants for a request. Tacking on `.php` doesn't constrain what comes back once `allow_url_include` is enabled.

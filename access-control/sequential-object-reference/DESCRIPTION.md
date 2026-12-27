@@ -1,5 +1,5 @@
-An app doesn't have to show you a link to hand over a record. When a handler skips ownership checks, the only barrier left is figuring out which identifier to ask for.
+An app doesn't have to show you a link in order to hand over a record. Once a handler skips its ownership check, the only thing standing between you and someone else's row is figuring out which identifier to ask for.
 
-That barrier drops fast with *sequential identifiers*, where each new row gets the next integer in line. Databases generate them effortlessly and they read nicely in logs. Create one record to get `1337` and another a week later to get `1340`, and you already know `1338` and `1339` sit right between them.
+That barrier drops fast with *sequential identifiers*, where every new row just gets the next integer in line. Databases hand these out for free, and they read nicely in a log file, which is exactly why they're everywhere. Create one record and get `1337`, create another a week later and get `1340`, and you already know perfectly well that `1338` and `1339` are sitting right there between them, whoever they belong to.
 
-Sequential IDs aren't broken by themselves. When every route verifies ownership, guessing `1338` only earns a refusal. Teams still avoid exposing them in public URLs when they don't want to leak activity counts. Authorization is what keeps records private, linked or not.
+None of that makes sequential IDs broken by themselves, to be clear. When every route verifies ownership, guessing `1338` earns you nothing but a refusal. Teams still tend to avoid exposing them in public URLs, mostly because they don't love leaking how many rows a table has. But the thing keeping a record private was always authorization, not how hard the ID was to guess.
