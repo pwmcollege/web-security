@@ -84,6 +84,12 @@ interfaces:
   below 1024 (`80`, `81`, `443`) needs root (e.g., nginx started by `.init`)
   or `exec-suid`, independent of the runtime.
 
+- A local Docker daemon does not inherit that setting. Docker Desktop starts
+  containers with `net.ipv4.ip_unprivileged_port_start=0`, so UID 1000 can
+  bind `80`, `81`, and `443` and port-binding checks report the wrong result.
+  Set it to `1024` in the container before verifying privileged-port or
+  cookie-isolation behavior.
+
 ## XSS cookie isolation
 
 All XSS and XSS-adjacent challenges, including DOM clobbering, must set or

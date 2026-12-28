@@ -446,7 +446,7 @@
 
         archiveId = data.id;
         const count = data.files.length;
-        resultsSummary.textContent = count ? `${count} ${count === 1 ? "file" : "files"} · ${formatSize(data.total_size)}` : "";
+        resultsSummary.textContent = count ? `${count} ${count === 1 ? "file" : "files"}, ${formatSize(data.total_size)}` : "";
         byId("file-list").hidden = count === 0;
         byId("empty-archive").hidden = count !== 0;
         uploadView.hidden = true;
@@ -517,6 +517,16 @@
             restoreController = null;
         }
     }
+
+    document.addEventListener("pointerdown", () => {
+        document.documentElement.setAttribute("data-pointer", "");
+    }, true);
+
+    document.addEventListener("keydown", (event) => {
+        if (event.isComposing || ["Shift", "Control", "Alt", "Meta"].includes(event.key)) return;
+
+        document.documentElement.removeAttribute("data-pointer");
+    }, true);
 
     window.addEventListener("resize", stopTitleMotion);
 

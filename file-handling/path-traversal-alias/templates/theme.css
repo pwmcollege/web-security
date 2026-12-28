@@ -1,5 +1,5 @@
 @theme {
-    --font-sans: "Geist Variable", Geist, system-ui, sans-serif;
+    --font-sans: Geist, system-ui, sans-serif;
     --color-ink: #18181b;
     --color-muted: #606069;
     --color-field: #f0f0f2;

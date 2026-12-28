@@ -52,7 +52,7 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
 
         field("Owner", item.owner);
         field("Your role", capitalize(item.role));
-        field("Your access", item.sources.join(" · "));
+        field("Your access", item.sources.join(", "));
         field("Can share", item.canShare);
         field("Restricted access", item.restricted);
 
@@ -186,7 +186,7 @@ export function setupAccess({ request, change, render, snapshot, openDialog, sho
             }
 
             entry.querySelector("[data-person]").textContent = label + (grant.user === me.id ? " (you)" : "");
-            entry.querySelector("[data-privileges]").textContent = privileges.join(" · ");
+            entry.querySelector("[data-privileges]").textContent = privileges.join(", ");
             edit.hidden = !eligible(grant.user);
 
             if (removalOnly(grant.user)) edit.textContent = "Review";

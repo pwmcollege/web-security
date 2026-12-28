@@ -49,7 +49,7 @@
                            data-max-upload="{{ max_upload or '' }}"
                            hidden />
                     <div id="drop-zone"
-                         class="group grid grid-cols-1 gap-5 rounded-3xl border border-dashed border-muted/75 px-8 py-12 data-has-file:gap-17 data-has-file:border-solid data-has-file:bg-field/40 data-has-file:py-6 data-dragging:border-solid data-dragging:border-ink data-dragging:bg-field @max-md:px-4 @max-md:py-8 @max-md:data-has-file:gap-13 @max-md:data-has-file:py-4 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
+                         class="group grid grid-cols-1 gap-5 rounded-3xl border border-dashed border-muted/75 px-8 py-12 data-has-file:border-solid data-has-file:bg-field/40 data-has-file:py-6 data-dragging:border-solid data-dragging:border-ink data-dragging:bg-field @max-md:px-4 @max-md:py-8 @max-md:data-has-file:py-4 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
                         <div class="grid min-w-0 grid-cols-1 gap-2">
                             <h1 id="upload-title"
                                 class="grid grid-cols-1 items-center text-xl/tight font-semibold tracking-tight">
@@ -61,7 +61,7 @@
                             <div class="grid grid-cols-1 items-center text-sm/normal text-muted">
                                 <p id="file-limit"
                                    class="col-start-1 row-start-1 text-center group-data-has-file:invisible">
-                                    ZIP or TAR{% if max_upload %} · Up to {{ '{:g}'.format(max_upload / 1000000) }} MB{% endif %}
+                                    ZIP or TAR{% if max_upload %}, up to {{ '{:g}'.format(max_upload / 1000000) }} MB{% endif %}
                                 </p>
                                 <p id="selected-size"
                                    class="invisible col-start-1 row-start-1 truncate text-start tabular-nums group-data-has-file:visible">
@@ -77,7 +77,7 @@
                                         type="button"
                                         aria-describedby="file-limit">
                                     <i id="browse-icon"
-                                       class="size-4 shrink-0"
+                                       class="icon size-4 shrink-0"
                                        data-lucide="upload"
                                        aria-hidden="true"></i>
                                     <span id="browse-label" class="wrap-anywhere">Choose file</span>
@@ -90,18 +90,18 @@
                                         class="-ms-1.5 min-h-11 max-w-full rounded-lg px-1.5 py-0.5 text-sm/normal font-medium wrap-anywhere text-muted enabled:hover:text-ink focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                                         type="button">Change file</button>
                                 <button id="remove-button"
-                                        class="min-h-11 max-w-full rounded-lg px-1.5 py-0.5 text-sm/normal font-medium wrap-anywhere text-danger outline-danger enabled:hover:text-danger/85 focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                        class="min-h-11 max-w-full rounded-lg px-1.5 py-0.5 text-sm/normal font-medium wrap-anywhere text-muted enabled:hover:text-ink focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                                         type="button">Remove file</button>
                                 <button id="extract-button"
-                                        class="ms-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-ink px-4 py-2 text-sm/normal font-medium text-white contrast-more:border-current forced-colors:border-current hover:bg-ink/85 aria-disabled:cursor-wait aria-disabled:opacity-65 aria-disabled:hover:bg-ink @max-md:ms-0 @max-md:w-full motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                        class="ms-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-ink px-4 py-2 text-sm/normal font-medium text-white contrast-more:border-current forced-colors:border-current hover:bg-ink/85 aria-disabled:cursor-wait aria-disabled:opacity-55 aria-disabled:hover:bg-ink @max-md:ms-0 @max-md:w-full motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                                         type="submit">
                                     <span id="extract-label" class="wrap-anywhere">Extract files</span>
                                     <i id="extract-arrow"
-                                       class="size-4 shrink-0"
+                                       class="icon size-4 shrink-0"
                                        data-lucide="arrow-right"
                                        aria-hidden="true"></i>
                                     <i id="extract-spinner"
-                                       class="size-4 shrink-0 motion-safe:animate-spin"
+                                       class="icon size-4 shrink-0 motion-safe:animate-spin"
                                        data-lucide="loader-circle"
                                        aria-hidden="true"
                                        hidden></i>
@@ -144,9 +144,9 @@
                            class="mt-1 text-sm/normal text-muted tabular-nums"></p>
                     </div>
                     <button id="reset-button"
-                            class="ms-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-field px-4 py-2 text-sm/normal font-medium contrast-more:border-current forced-colors:border-current hover:bg-edge aria-disabled:cursor-wait aria-disabled:opacity-65 aria-disabled:hover:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                            class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-field px-4 py-2 text-sm/normal font-medium contrast-more:border-current forced-colors:border-current hover:bg-edge aria-disabled:cursor-wait aria-disabled:opacity-55 aria-disabled:hover:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                             type="button">
-                        <i class="size-4 shrink-0" data-lucide="upload" aria-hidden="true"></i>
+                        <i class="icon size-4 shrink-0" data-lucide="upload" aria-hidden="true"></i>
                         <span id="reset-label" class="wrap-anywhere">Upload another</span>
                     </button>
                 </div>
@@ -172,7 +172,7 @@
                 <p id="empty-archive"
                    class="flex items-start gap-2.5 rounded-2xl bg-field/55 px-3.5 py-2.5 text-base/5 font-semibold"
                    hidden>
-                    <i class="size-5 shrink-0 text-muted"
+                    <i class="icon size-5 shrink-0 text-muted"
                        data-lucide="archive"
                        aria-hidden="true"></i>
                     <span>This archive is empty.</span>
@@ -190,7 +190,7 @@
         </div>
 
         <template id="breadcrumb-separator-template">
-            <i class="size-4 shrink-0 text-muted/75"
+            <i class="icon size-4 shrink-0 text-muted/75"
                data-lucide="chevron-right"
                aria-hidden="true"></i>
         </template>
@@ -208,7 +208,7 @@
                 <div class="flex min-h-11 items-center gap-3 rounded-2xl px-3.5 py-3 hover:bg-field/55 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
                     <div class="flex min-w-0 flex-1 items-center gap-x-3 gap-y-1 @max-sm:flex-wrap">
                         <div class="flex min-w-0 flex-1 items-center gap-2">
-                            <i class="size-5 shrink-0 text-muted @max-3xs:hidden"
+                            <i class="icon size-5 shrink-0 text-muted @max-3xs:hidden"
                                data-lucide="file"
                                aria-hidden="true"></i>
                             <span class="min-w-0 truncate text-sm/normal" data-file-path dir="auto"></span>
@@ -219,7 +219,7 @@
                     <a class="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-ink focus-visible:-outline-offset-2 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                        data-download>
                         <span class="icon-disc grid size-9 place-items-center rounded-full border border-transparent">
-                            <i class="size-4.5" data-lucide="download" aria-hidden="true"></i>
+                            <i class="icon size-4.5" data-lucide="download" aria-hidden="true"></i>
                         </span>
                     </a>
                 </div>
@@ -232,13 +232,13 @@
                         type="button"
                         data-folder-row>
                     <span class="flex min-w-0 flex-1 items-center gap-2">
-                        <i class="size-5 shrink-0 text-muted @max-3xs:hidden"
+                        <i class="icon size-5 shrink-0 text-muted @max-3xs:hidden"
                            data-lucide="folder"
                            aria-hidden="true"></i>
                         <span class="min-w-0 truncate text-sm/normal" data-file-path dir="auto"></span>
                     </span>
                     <span class="grid size-11 shrink-0 place-items-center">
-                        <i class="size-4 text-muted"
+                        <i class="icon size-4 text-muted"
                            data-lucide="chevron-right"
                            aria-hidden="true"></i>
                     </span>
