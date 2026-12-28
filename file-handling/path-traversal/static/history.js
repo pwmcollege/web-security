@@ -26,7 +26,7 @@ export function setupHistory({
         const [preview, save] = row.querySelectorAll("button");
         row.querySelector("[data-version]").textContent = `Version ${version}` + (index ? "" : " (current)");
         row.querySelector("[data-size]").textContent = formatSize(size);
-        row.querySelector("[data-author]").textContent = `${author} · ${timestamp.format(modified)}`;
+        row.querySelector("[data-author]").textContent = `${author} - ${timestamp.format(modified)}`;
 
         for (const button of [preview, save]) {
             button.setAttribute("aria-label", `${button.textContent} version ${version}`);

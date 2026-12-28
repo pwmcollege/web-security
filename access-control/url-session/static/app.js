@@ -226,7 +226,7 @@ if (compose) {
         const hash = state.message ? `#${folder}/${state.message}` : "#" + folder;
         if (mode === "push" && changed) history.pushState(state, "", hash);
         else history.replaceState(state, "", hash);
-        document.title = workspace.querySelector("h1").textContent + " · Mail";
+        document.title = workspace.querySelector("h1").textContent + " - Mail";
 
         if (focus === "message" && requested) {
             const target = selected.querySelector("[data-back]").offsetWidth

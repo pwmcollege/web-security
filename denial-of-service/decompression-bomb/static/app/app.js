@@ -446,7 +446,7 @@
 
         archiveId = data.id;
         const count = data.files.length;
-        resultsSummary.textContent = count ? `${count} ${count === 1 ? "file" : "files"} · ${formatSize(data.total_size)}` : "";
+        resultsSummary.textContent = count ? `${count} ${count === 1 ? "file" : "files"}, ${formatSize(data.total_size)}` : "";
         byId("file-list").hidden = count === 0;
         byId("empty-archive").hidden = count !== 0;
         uploadView.hidden = true;
