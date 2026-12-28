@@ -108,9 +108,8 @@ Keep these three distinct:
   enumeration of the module's present challenge categories, and never claim the
   module only covers a fixed number of topics—new challenges can always be
   added, and a list that happens to match today's lineup will need editing the
-  moment it doesn't. When simplifying how the web works, note briefly that you're
-  glossing over supporting technologies (such as DNS, TLS, CDNs, caches, or
-  proxies) for simplicity. Only tease questions the module actually addresses.
+  moment it doesn't. Only tease questions the module actually addresses, and
+  skip disclaimers about supporting technologies the module never touches.
 - **Dojo:** state what learners will do, where to start, and real
   prerequisites (or that zero prior experience is fine). Preserve notes on
   skipping or returning.

@@ -1,4 +1,4 @@
-A web page mixes instructions and data in the same stream. HTML elements build structure, attributes adjust behavior, stylesheets handle layout, and JavaScript runs the logic, all of it parsed by the same browser at once. We're glossing over supporting layers like DNS, TLS, CDNs, caches, and proxies here.
+A web page mixes instructions and data in the same stream. HTML elements build structure, attributes adjust behavior, stylesheets handle layout, and JavaScript runs the logic, all of it parsed by the same browser at once.
 
 *Cross-site scripting* (XSS) happens when untrusted input lands in that stream without being encoded for its exact context. The instant the browser loses track of where data ends and code begins, attacker-supplied script runs on the site's own origin. From there it has access to everything the real page can touch: rendered data, logged-in actions, readable cookies.
 

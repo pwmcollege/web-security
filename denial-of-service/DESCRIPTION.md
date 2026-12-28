@@ -2,4 +2,4 @@ Availability sits right beside confidentiality and integrity as a core security 
 
 Servers run on finite budgets of workers, threads, memory, CPU, and disk I/O. Small, predictable requests keep those budgets comfortable. Trouble starts the moment one client can tie up a scarce slot cheaply, trigger wildly disproportionate work for a tiny request, or crowd out resources the whole host is sharing.
 
-We're glossing over supporting layers like DNS, TLS, and caches here, so the focus stays on the app server itself. Wherever a client can spend a little and cost the server a lot, availability is the property on the line.
+Everything here runs against the app server itself, so every challenge is a question about its own budgets. Wherever a client can spend a little and cost the server a lot, availability is the property on the line.
