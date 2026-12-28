@@ -27,6 +27,8 @@
     @apply text-danger outline-danger hover:bg-danger-surface disabled:hover:bg-transparent;
 }
 
+@utility icon { @apply inline-block flex-none stroke-[1.5]; }
+
 @media (hover: hover) {
     .entry-list > li:hover,
     .entry-list > li:hover + li {
