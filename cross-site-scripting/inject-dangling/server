@@ -1,0 +1,254 @@
+#!/usr/bin/exec-suid -- /usr/local/bin/python -I
+
+import os
+import secrets
+import sqlite3
+import tempfile
+from pathlib import Path
+
+from flask import (
+    Flask,
+    abort,
+    flash,
+    g,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+app = Flask(__name__, root_path="/challenge")
+
+
+def get_db():
+    if "db" not in g:
+        g.db = sqlite3.connect(db_file.name)
+        g.db.row_factory = sqlite3.Row
+
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(error):
+    db = g.pop("db", None)
+
+    if db is not None:
+        db.close()
+
+
+@app.route("/login")
+def login_page():
+    if session.get("username"):
+        return redirect("./")
+
+    return render_template("login.html", hide_chrome=True)
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def api_login():
+    if session.get("username"):
+        return redirect("../../")
+
+    username = request.form.get("username")
+    password = request.form.get("password")
+
+    if not username or not password:
+        flash("Identity credentials required")
+        return redirect("../../login")
+
+    # https://www.sqlite.org/lang_select.html
+    user = (
+        get_db()
+        .execute(
+            "SELECT * FROM users WHERE username = ?",
+            (username,),
+        )
+        .fetchone()
+    )
+
+    if not user or not check_password_hash(user["password"], password):
+        flash("Access denied: Invalid credentials")
+        return redirect("../../login")
+
+    session["username"] = username
+    return redirect("../../")
+
+
+@app.route("/register")
+def register_page():
+    if session.get("username"):
+        return redirect("./")
+
+    return render_template("register.html", hide_chrome=True)
+
+
+@app.route("/api/auth/register", methods=["POST"])
+def api_register():
+    if session.get("username"):
+        return redirect("../../")
+
+    username = request.form.get("username")
+    password = request.form.get("password")
+
+    if not username or not password:
+        flash("Identity credentials required")
+        return redirect("../../register")
+
+    user = (
+        get_db()
+        .execute(
+            "SELECT * FROM users WHERE username = ?",
+            (username,),
+        )
+        .fetchone()
+    )
+
+    if user:
+        flash("Username already taken")
+        return redirect("../../register")
+
+    with get_db() as db:
+        db.execute(
+            "INSERT INTO users (username, password) VALUES (?, ?)",
+            (username, generate_password_hash(password)),
+        )
+
+    flash("Account created! Please log in.")
+    return redirect("../../login")
+
+
+@app.route("/api/posts", methods=["POST"])
+def draft():
+    username = session.get("username", None)
+
+    if not username:
+        abort(403, "Log in first!")
+
+    content = request.form.get("content", "")
+    # https://www.sqlite.org/lang_insert.html
+    with get_db() as db:
+        db.execute(
+            "INSERT INTO posts (content, author, published) VALUES (?, ?, ?)",
+            (content, username, bool(request.form.get("publish"))),
+        )
+
+    return redirect("../")
+
+
+@app.route("/api/posts/publish", methods=["POST"])
+def publish():
+    username = session.get("username", None)
+
+    if not username:
+        abort(403, "Log in first!")
+
+    # https://www.sqlite.org/lang_update.html
+    post_id = request.form.get("post_id")
+
+    with get_db() as db:
+        if post_id:
+            db.execute(
+                "UPDATE posts SET published = TRUE WHERE author = ? AND rowid = ?",
+                [username, post_id],
+            )
+
+        else:
+            db.execute("UPDATE posts SET published = TRUE WHERE author = ?", [username])
+
+    return redirect("../../")
+
+
+@app.route("/", methods=["GET"])
+def index():
+    username = session.get("username")
+
+    if not username:
+        return redirect("./login")
+
+    msg = request.args.get("msg", "")
+
+    if msg:
+        posts = (
+            get_db()
+            .execute(
+                "SELECT rowid, * FROM posts WHERE INSTR(content, ?) > 0",
+                (msg,),
+            )
+            .fetchall()
+        )
+
+    else:
+        posts = get_db().execute("SELECT rowid, * FROM posts").fetchall()
+
+    csp_nonce = secrets.token_urlsafe(32)
+    response = make_response(
+        render_template(
+            "index.html",
+            username=username,
+            posts=posts,
+            msg=msg,
+            token=flag if username == "admin" else "n/a",
+            csp_nonce=csp_nonce,
+        )
+    )
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        f"script-src 'nonce-{csp_nonce}' https://cdn.internal; "
+        "style-src 'self' 'unsafe-inline' https://cdn.internal; "
+        "font-src 'self' https://cdn.internal; "
+        "img-src *"
+    )
+
+    return response
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def api_logout():
+    session.clear()
+    return redirect("../../")
+
+
+with tempfile.NamedTemporaryFile("x", suffix=".db") as db_file:
+    flag = (
+        Path("/flag").read_text().strip()
+        if os.geteuid() == 0
+        else "pwn.college{fake_flag}"
+    )
+
+    with app.app_context():
+        db = get_db()
+        # https://www.sqlite.org/lang_createtable.html
+        db.execute(
+            """CREATE TABLE posts AS SELECT ? AS content, "admin" AS author, FALSE AS published""",
+            [flag],
+        )
+        db.commit()
+        db.execute(
+            """CREATE TABLE users AS SELECT "admin" AS username, ? as password""",
+            [generate_password_hash(flag)],
+        )
+        db.commit()
+        # https://www.sqlite.org/lang_insert.html
+        db.execute(
+            """INSERT INTO users SELECT "guest" as username, ? as password""",
+            [generate_password_hash("password")],
+        )
+        db.commit()
+        db.execute(
+            """INSERT INTO users SELECT "hacker" as username, ? as password""",
+            [generate_password_hash("1337")],
+        )
+        db.commit()
+
+    app.config["SECRET_KEY"] = os.urandom(64)
+    app.config["SERVER_NAME"] = "challenge.internal"
+    app.run(
+        "challenge.internal",
+        443,
+        ssl_context=(
+            "/etc/ssl/certs/internal.cert.pem",
+            "/etc/ssl/private/internal.key.pem",
+        ),
+    )
