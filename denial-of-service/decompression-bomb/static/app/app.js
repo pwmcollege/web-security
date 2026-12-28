@@ -518,6 +518,16 @@
         }
     }
 
+    document.addEventListener("pointerdown", () => {
+        document.documentElement.setAttribute("data-pointer", "");
+    }, true);
+
+    document.addEventListener("keydown", (event) => {
+        if (event.isComposing || ["Shift", "Control", "Alt", "Meta"].includes(event.key)) return;
+
+        document.documentElement.removeAttribute("data-pointer");
+    }, true);
+
     window.addEventListener("resize", stopTitleMotion);
 
     window.addEventListener("pageshow", (event) => {

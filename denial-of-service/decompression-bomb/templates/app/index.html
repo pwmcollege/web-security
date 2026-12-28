@@ -49,7 +49,7 @@
                            data-max-upload="{{ max_upload or '' }}"
                            hidden />
                     <div id="drop-zone"
-                         class="group grid grid-cols-1 gap-5 rounded-3xl border border-dashed border-muted/75 px-8 py-12 data-has-file:gap-17 data-has-file:border-solid data-has-file:bg-field/40 data-has-file:py-6 data-dragging:border-solid data-dragging:border-ink data-dragging:bg-field @max-md:px-4 @max-md:py-8 @max-md:data-has-file:gap-13 @max-md:data-has-file:py-4 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
+                         class="group grid grid-cols-1 gap-5 rounded-3xl border border-dashed border-muted/75 px-8 py-12 data-has-file:border-solid data-has-file:bg-field/40 data-has-file:py-6 data-dragging:border-solid data-dragging:border-ink data-dragging:bg-field @max-md:px-4 @max-md:py-8 @max-md:data-has-file:py-4 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out">
                         <div class="grid min-w-0 grid-cols-1 gap-2">
                             <h1 id="upload-title"
                                 class="grid grid-cols-1 items-center text-xl/tight font-semibold tracking-tight">
@@ -90,10 +90,10 @@
                                         class="-ms-1.5 min-h-11 max-w-full rounded-lg px-1.5 py-0.5 text-sm/normal font-medium wrap-anywhere text-muted enabled:hover:text-ink focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                                         type="button">Change file</button>
                                 <button id="remove-button"
-                                        class="min-h-11 max-w-full rounded-lg px-1.5 py-0.5 text-sm/normal font-medium wrap-anywhere text-danger outline-danger enabled:hover:text-danger/85 focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                        class="min-h-11 max-w-full rounded-lg px-1.5 py-0.5 text-sm/normal font-medium wrap-anywhere text-muted enabled:hover:text-ink focus-visible:outline-offset-0 motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                                         type="button">Remove file</button>
                                 <button id="extract-button"
-                                        class="ms-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-ink px-4 py-2 text-sm/normal font-medium text-white contrast-more:border-current forced-colors:border-current hover:bg-ink/85 aria-disabled:cursor-wait aria-disabled:opacity-65 aria-disabled:hover:bg-ink @max-md:ms-0 @max-md:w-full motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                                        class="ms-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-ink px-4 py-2 text-sm/normal font-medium text-white contrast-more:border-current forced-colors:border-current hover:bg-ink/85 aria-disabled:cursor-wait aria-disabled:opacity-55 aria-disabled:hover:bg-ink @max-md:ms-0 @max-md:w-full motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                                         type="submit">
                                     <span id="extract-label" class="wrap-anywhere">Extract files</span>
                                     <i id="extract-arrow"
@@ -144,7 +144,7 @@
                            class="mt-1 text-sm/normal text-muted tabular-nums"></p>
                     </div>
                     <button id="reset-button"
-                            class="ms-auto inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-field px-4 py-2 text-sm/normal font-medium contrast-more:border-current forced-colors:border-current hover:bg-edge aria-disabled:cursor-wait aria-disabled:opacity-65 aria-disabled:hover:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
+                            class="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-full border border-transparent bg-field px-4 py-2 text-sm/normal font-medium contrast-more:border-current forced-colors:border-current hover:bg-edge aria-disabled:cursor-wait aria-disabled:opacity-55 aria-disabled:hover:bg-field motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out"
                             type="button">
                         <i class="size-4 shrink-0" data-lucide="upload" aria-hidden="true"></i>
                         <span id="reset-label" class="wrap-anywhere">Upload another</span>
