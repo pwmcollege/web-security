@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+import urllib3
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+base = "https://challenge.internal/"
+
+no_order = requests.get(base, verify=False, timeout=10)
+
+if no_order.status_code != 400:
+    sys.exit(f"no order: expected 400, got {no_order.status_code}")
+
+wrong = requests.get(base, params={"order": "haggis"}, verify=False, timeout=10)
+
+if wrong.status_code != 400:
+    sys.exit(f"wrong order: expected 400, got {wrong.status_code}")
+
+if "Wrong order" not in wrong.text:
+    sys.exit(f"wrong order: comparison never ran, body was {wrong.text!r}")
+
+print("the order endpoint is up and comparing")

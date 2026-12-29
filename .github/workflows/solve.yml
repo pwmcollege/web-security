@@ -1,0 +1,27 @@
+name: solve
+
+on:
+  pull_request:
+
+  push:
+    branches-ignore:
+      - main
+
+  workflow_dispatch:
+
+concurrency:
+  group: solve-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  solve:
+    uses: pwmcollege/dojo-ci/.github/workflows/solve.yml@main
+
+    with:
+      tests-dir: .github/tests
+
+    secrets:
+      git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}

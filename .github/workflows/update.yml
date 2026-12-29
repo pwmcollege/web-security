@@ -1,0 +1,19 @@
+name: update
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: pwncollege/dojo-update@v1
+        with:
+          dojo: "web-security~f98637a0"
+          update_code: ${{ secrets.UPDATE_CODE }}
