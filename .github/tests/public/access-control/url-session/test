@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+base = "https://challenge.internal/"
+
+session = requests.Session()
+
+landing = session.get(base, timeout=10, allow_redirects=False)
+
+if landing.status_code != 302:
+    sys.exit(
+        f"landing: expected a redirect to the login page, got {landing.status_code}"
+    )
+
+login = session.post(
+    base + "api/auth/login",
+    data={"username": "hacker", "password": "1337"},
+    timeout=10,
+    allow_redirects=False,
+)
+
+if login.status_code != 302:
+    sys.exit(f"login: expected 302, got {login.status_code}")
+
+if "hacker" not in login.headers.get("Location", ""):
+    sys.exit(f"login: expected a mailbox URL, got {login.headers.get('Location')!r}")
+
+mail = session.get(base + "u/hacker/api/mail", timeout=10)
+
+if mail.status_code != 200:
+    sys.exit(f"mailbox: expected 200, got {mail.status_code}")
+
+folders = sorted({message["folder"] for message in mail.json()["messages"]})
+
+if "inbox" not in folders:
+    sys.exit(f"mailbox: nothing in the inbox, folders were {folders}")
+
+unknown = session.get(base + "u/hacker/api/mail", params={"folder": "nope"}, timeout=10)
+
+if unknown.status_code != 400:
+    sys.exit(f"unknown folder: expected 400, got {unknown.status_code}")
+
+print("the mailbox is up and serving per-user URLs")

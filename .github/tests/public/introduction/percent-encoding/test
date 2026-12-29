@@ -3,18 +3,15 @@
 import sys
 
 import requests
-import urllib3
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 base = "https://challenge.internal/"
 
-no_order = requests.get(base, verify=False, timeout=10)
+no_order = requests.get(base, timeout=10)
 
 if no_order.status_code != 400:
     sys.exit(f"no order: expected 400, got {no_order.status_code}")
 
-wrong = requests.get(base, params={"order": "haggis"}, verify=False, timeout=10)
+wrong = requests.get(base, params={"order": "haggis"}, timeout=10)
 
 if wrong.status_code != 400:
     sys.exit(f"wrong order: expected 400, got {wrong.status_code}")

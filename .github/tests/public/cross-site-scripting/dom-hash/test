@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+
+import subprocess
+import sys
+import time
+
+import requests
+
+base = "https://challenge.internal/"
+marker = "probe7331"
+
+subprocess.Popen(
+    ["/challenge/server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+)
+
+deadline = time.time() + 20
+
+while time.time() < deadline:
+    try:
+        requests.get(base, timeout=2)
+        break
+
+    except requests.exceptions.RequestException:
+        time.sleep(0.2)
+
+else:
+    sys.exit("the server never started listening on challenge.internal")
+
+page = requests.get(base, params={"msg": marker}, timeout=10)
+
+if page.status_code != 200:
+    sys.exit(f"message page: expected 200, got {page.status_code}")
+
+if "Incognito" not in page.text:
+    sys.exit("message page: the app did not render")
+
+if marker in page.text:
+    sys.exit("message page: the server rendered the message, which the browser should")
+
+
+def visit(url):
+    return subprocess.run(
+        ["/challenge/victim", url],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    ).stdout
+
+
+if "Invalid host" not in visit("https://example.com/"):
+    sys.exit("victim: an outside host was accepted")
+
+if "Visiting" not in visit(base):
+    sys.exit("victim: the browser never reached the page")
+
+print("the app renders in the browser and the victim browses")

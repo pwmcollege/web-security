@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+
+import subprocess
+import sys
+import time
+
+import requests
+
+base = "http://challenge.internal/"
+marker = "probe7331"
+
+subprocess.Popen(
+    ["/challenge/server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+)
+
+deadline = time.time() + 20
+
+while time.time() < deadline:
+    try:
+        requests.get(base, timeout=2)
+        break
+
+    except requests.exceptions.RequestException:
+        time.sleep(0.2)
+
+else:
+    sys.exit("the server never started listening on challenge.internal")
+
+nameless = requests.get(base, timeout=10)
+
+if nameless.status_code != 404:
+    sys.exit(f"page without a username: expected 404, got {nameless.status_code}")
+
+page = requests.get(base, params={"username": "hacker", "message": marker}, timeout=10)
+
+if page.status_code != 200:
+    sys.exit(f"page: expected 200, got {page.status_code}")
+
+if marker not in page.text:
+    sys.exit("page: the message was not rendered")
+
+dumped = requests.post(base + "cookie-dump", timeout=10)
+
+if dumped.status_code != 200:
+    sys.exit(f"cookie dump: expected 200, got {dumped.status_code}")
+
+visited = subprocess.run(
+    ["/challenge/victim", marker],
+    check=False,
+    capture_output=True,
+    text=True,
+    timeout=180,
+).stdout
+
+if "Visited!" not in visited:
+    sys.exit("victim: the browser never finished the visit")
+
+print("the page renders and the victim browses")

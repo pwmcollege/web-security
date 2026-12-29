@@ -22,6 +22,7 @@ jobs:
 
     with:
       tests-dir: .github/tests
+      test-timeout: "180"
 
     secrets:
       git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}

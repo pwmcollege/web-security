@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+dashboard = requests.get("http://localhost/", timeout=10)
+
+if dashboard.status_code != 200:
+    sys.exit(f"dashboard: expected 200, got {dashboard.status_code}")
+
+for host in ("https://challenge.internal/", "https://app.internal/"):
+    try:
+        requests.get(host, timeout=5)
+
+    except requests.exceptions.RequestException:
+        continue
+
+    sys.exit(f"{host} answered a request it should reject")
+
+print("the dashboard is up and the internal hosts stay out of reach")

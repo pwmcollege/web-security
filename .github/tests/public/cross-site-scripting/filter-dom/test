@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+
+import subprocess
+import sys
+import time
+
+import requests
+
+base = "https://challenge.internal/"
+marker = "probe7331"
+
+subprocess.Popen(
+    ["/challenge/server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+)
+
+deadline = time.time() + 20
+
+while time.time() < deadline:
+    try:
+        requests.get(base, timeout=2)
+        break
+
+    except requests.exceptions.RequestException:
+        time.sleep(0.2)
+
+else:
+    sys.exit("the server never started listening on challenge.internal")
+
+blank = requests.get(base, timeout=10)
+
+if blank.status_code != 200:
+    sys.exit(f"message page: expected 200, got {blank.status_code}")
+
+if "Message blocked" in blank.text:
+    sys.exit("message page: an empty page was blocked")
+
+plain = requests.get(base, params={"msg": marker}, timeout=10)
+
+if plain.status_code != 200:
+    sys.exit(f"message page: expected 200, got {plain.status_code}")
+
+if "Message blocked" not in plain.text:
+    sys.exit("message page: a message with no script was let through")
+
+
+def visit(url):
+    return subprocess.run(
+        ["/challenge/victim", url],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    ).stdout
+
+
+if "Invalid host" not in visit("https://example.com/"):
+    sys.exit("victim: an outside host was accepted")
+
+if "Visiting" not in visit(base):
+    sys.exit("victim: the browser never reached the page")
+
+print("the filter rejects a message with no script and the victim browses")

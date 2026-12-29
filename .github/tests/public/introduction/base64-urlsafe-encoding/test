@@ -4,19 +4,16 @@ import base64
 import sys
 
 import requests
-import urllib3
-
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 base = "https://challenge.internal/"
 
-missing = requests.get(base, verify=False, timeout=10)
+missing = requests.get(base, timeout=10)
 
 if missing.status_code != 400:
     sys.exit(f"no payload: expected 400, got {missing.status_code}")
 
 blob = base64.urlsafe_b64encode(b"not an elf at all").decode().rstrip("=")
-not_elf = requests.get(base, params={"elf": blob}, verify=False, timeout=10)
+not_elf = requests.get(base, params={"elf": blob}, timeout=10)
 
 if not_elf.status_code != 400:
     sys.exit(f"non-ELF payload: expected 400, got {not_elf.status_code}")

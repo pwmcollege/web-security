@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+base = "https://challenge.internal/"
+
+session = requests.Session()
+
+login = session.post(
+    base + "api/auth/login",
+    data={"username": "hacker", "password": "1337"},
+    timeout=10,
+    allow_redirects=False,
+)
+
+if login.status_code != 302:
+    sys.exit(f"login: expected 302, got {login.status_code}")
+
+mail = session.get(base + "api/mail", timeout=10)
+
+if mail.status_code != 200:
+    sys.exit(f"mailbox: expected 200, got {mail.status_code}")
+
+folders = sorted({message["folder"] for message in mail.json()["messages"]})
+
+if "inbox" not in folders:
+    sys.exit(f"mailbox: nothing in the inbox, folders were {folders}")
+
+anonymous = requests.get(base + "api/mail", timeout=10)
+
+if anonymous.status_code != 401:
+    sys.exit(f"mailbox without a session: expected 401, got {anonymous.status_code}")
+
+unknown = session.get(base + "api/mail", params={"folder": "nope"}, timeout=10)
+
+if unknown.status_code != 400:
+    sys.exit(f"unknown folder: expected 400, got {unknown.status_code}")
+
+print("the mailbox is up and authorizing")

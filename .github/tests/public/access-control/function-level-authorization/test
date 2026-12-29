@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+base = "https://challenge.internal/"
+
+session = requests.Session()
+
+login = session.post(
+    base + "api/auth/login",
+    data={"username": "hacker", "password": "1337"},
+    timeout=10,
+    allow_redirects=False,
+)
+
+if login.status_code != 303:
+    sys.exit(f"login: expected 303, got {login.status_code}")
+
+entries = session.get(base + "api/entries", timeout=10)
+
+if entries.status_code != 200:
+    sys.exit(f"entries: expected 200, got {entries.status_code}")
+
+drives = entries.json()["drives"]
+mine = [drive for drive in drives if drive["owner"] == "hacker"]
+
+if not mine:
+    sys.exit(
+        f"entries: hacker owns no drive, owners were {[d['owner'] for d in drives]}"
+    )
+
+if any(drive["canReadConfidential"] for drive in drives):
+    sys.exit("entries: hacker already has confidential access")
+
+anonymous = requests.get(base + "api/entries", timeout=10)
+
+if anonymous.status_code != 401:
+    sys.exit(f"entries without a session: expected 401, got {anonymous.status_code}")
+
+no_path = session.get(base + "api/file", timeout=10)
+
+if no_path.status_code != 400:
+    sys.exit(f"file without a path: expected 400, got {no_path.status_code}")
+
+print("the drive is up and authorizing")
