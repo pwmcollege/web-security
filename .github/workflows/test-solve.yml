@@ -1,0 +1,28 @@
+name: Test solve
+
+on:
+  push:
+    branches:
+      - main
+      - development
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  solve:
+    uses: pwmcollege/dojo-ci/.github/workflows/test-solve.yml@main
+
+    with:
+      solves-dir: .github/tests/private
+
+      # A push to main is what publishes, so test everything there rather than
+      # only what the push touched.
+      mode: ${{ github.ref == 'refs/heads/main' && 'all' || 'auto' }}
+
+    secrets:
+      git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}

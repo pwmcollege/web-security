@@ -1,13 +1,26 @@
 name: Update Dojo
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows:
+      - Test solve
+    types:
+      - completed
+
+permissions:
+  contents: read
 
 jobs:
   update:
+    # workflow_run fires for every branch the solve ran on, so pin it to a
+    # successful push to main.
+    if: >-
+      github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'
+
     runs-on: ubuntu-latest
+
     steps:
       - uses: pwncollege/dojo-update@v1
         with:
