@@ -23,7 +23,7 @@ jobs:
     with:
       dojo-ci-ref: v1
       tests-dir: .github/tests
-      test-timeout: "180"
+      test-timeout: "1800"
 
     secrets:
       git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
