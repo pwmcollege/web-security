@@ -18,9 +18,10 @@ permissions:
 
 jobs:
   solve:
-    uses: pwmcollege/dojo-ci/.github/workflows/solve.yml@main
+    uses: pwmcollege/dojo-ci/.github/workflows/solve.yml@v1
 
     with:
+      dojo-ci-ref: v1
       tests-dir: .github/tests
       test-timeout: "180"
 
