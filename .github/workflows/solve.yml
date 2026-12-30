@@ -8,6 +8,14 @@ on:
       - main
 
   workflow_dispatch:
+    inputs:
+      mode:
+        description: auto tests only what changed; all tests every challenge
+        type: choice
+        options:
+          - auto
+          - all
+        default: auto
 
 concurrency:
   group: solve-${{ github.ref }}
@@ -24,6 +32,7 @@ jobs:
       dojo-ci-ref: v1
       tests-dir: .github/tests
       test-timeout: "1800"
+      mode: ${{ inputs.mode || 'auto' }}
 
     secrets:
       git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}
