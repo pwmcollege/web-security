@@ -10,7 +10,6 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: auto tests only what changed; all tests every challenge
         type: choice
         options:
           - auto
