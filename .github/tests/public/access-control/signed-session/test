@@ -1,1 +1,66 @@
-../cookie-session/test
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+base = "https://challenge.internal/"
+
+session = requests.Session()
+
+landing = session.get(base, timeout=10)
+
+if landing.status_code != 200:
+    sys.exit(f"login page: expected 200, got {landing.status_code}")
+
+login = session.post(
+    base + "api/auth/login",
+    data={"username": "hacker", "password": "1337"},
+    timeout=10,
+    allow_redirects=False,
+)
+
+if login.status_code != 302:
+    sys.exit(f"login: expected 302, got {login.status_code}")
+
+token = login.cookies.get("token")
+
+if token is None:
+    sys.exit(f"login: expected a token cookie, got {list(login.cookies.keys())}")
+
+if token.count(".") != 2:
+    sys.exit(f"login: expected a three-part token, got {token!r}")
+
+if "HttpOnly" not in login.headers.get("Set-Cookie", ""):
+    sys.exit("login: the token cookie is not HttpOnly")
+
+mailbox = session.get(base + "mail", timeout=10)
+
+if mailbox.status_code != 200:
+    sys.exit(f"mailbox: expected 200, got {mailbox.status_code}")
+
+if "Mail for hacker" not in mailbox.text:
+    sys.exit("mailbox: the heading for hacker is missing")
+
+wrong = session.post(
+    base + "api/auth/login",
+    data={"username": "hacker", "password": "nope"},
+    timeout=10,
+    allow_redirects=False,
+)
+
+if wrong.status_code != 401:
+    sys.exit(f"wrong password: expected 401, got {wrong.status_code}")
+
+flipped = token[:-1] + ("A" if token[-1] != "A" else "B")
+tampered = requests.get(base + "mail", cookies={"token": flipped}, timeout=10)
+
+if tampered.status_code != 404:
+    sys.exit(f"tampered token: expected 404, got {tampered.status_code}")
+
+anonymous = requests.get(base + "mail", timeout=10)
+
+if anonymous.status_code != 404:
+    sys.exit(f"mailbox without a token: expected 404, got {anonymous.status_code}")
+
+print("the mailbox is up and issuing signed tokens")

@@ -1,1 +1,1 @@
-../../url-session/static/app.js
+../../header-based-authorization/static/app.js
