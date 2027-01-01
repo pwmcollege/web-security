@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+
+import atexit
+import subprocess
+import sys
+import time
+
+import requests
+
+base = "http://challenge.internal/"
+marker = "pwm.college"
+
+server = subprocess.Popen(
+    ["/challenge/server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+)
+atexit.register(server.terminate)
+
+deadline = time.monotonic() + 20
+
+while time.monotonic() < deadline:
+    try:
+        requests.get(base, timeout=2)
+        break
+
+    except requests.exceptions.RequestException:
+        time.sleep(0.2)
+
+else:
+    sys.exit("No response from challenge.internal within 20 seconds.")
+
+session = requests.Session()
+credentials = {"username": marker, "password": marker}
+
+registered = session.post(base + "register", data=credentials, timeout=10)
+
+if registered.status_code != 200:
+    sys.exit(f"Register returned HTTP {registered.status_code}, expected 200.")
+
+logged_in = session.post(base + "login", data=credentials, timeout=10)
+
+if logged_in.status_code != 200:
+    sys.exit(f"Login returned HTTP {logged_in.status_code}, expected 200.")
+
+if logged_in.url != base:
+    sys.exit("Login did not redirect to the course menu.")
+
+visited = subprocess.run(
+    ["/challenge/victim", base + "share?username=" + marker],
+    check=False,
+    capture_output=True,
+    text=True,
+    timeout=180,
+)
+
+if visited.returncode or "Visiting" not in visited.stdout:
+    sys.exit("Victim did not visit the requested page.")
+
+print("Victim browser check passed.")

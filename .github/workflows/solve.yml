@@ -22,23 +22,12 @@ on:
         description: Challenge IDs
         type: string
 
-      target-jobs:
-        description: Target job count
-        type: number
-
-      max-parallel:
-        description: Concurrent jobs
-        type: number
-
-      workers:
-        description: Workers per runner
-        type: number
-
 concurrency:
   group: solve-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -47,18 +36,9 @@ jobs:
     uses: pwmcollege/dojo-ci/.github/workflows/solve.yml@v1
 
     with:
-      tests-dir: .github/tests
       mode: ${{ inputs.mode || 'auto' }}
       base-ref: ${{ inputs.base-ref || '' }}
       only: ${{ inputs.only || '' }}
-
-      target-jobs: ${{ fromJSON(inputs.target-jobs || '0') }}
-      max-parallel: ${{ fromJSON(inputs.max-parallel || '0') }}
-      workers: ${{ fromJSON(inputs.workers || '0') }}
-
-      test-timeout: "1800"
-      timeout-minutes: 0
-      disk-cleanup: auto
 
     secrets:
       git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}

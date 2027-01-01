@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+base = "https://challenge.internal/"
+
+session = requests.Session()
+
+landing = session.get(base, timeout=10)
+
+if landing.status_code != 200:
+    sys.exit(f"Login page returned HTTP {landing.status_code}, expected 200.")
+
+login = session.post(
+    base + "api/auth/login",
+    data={"username": "hacker", "password": "1337"},
+    timeout=10,
+    allow_redirects=False,
+)
+
+if login.status_code != 302:
+    sys.exit(f"Login returned HTTP {login.status_code}, expected 302.")
+
+if login.cookies.get("user") != "hacker":
+    sys.exit("Login did not set the expected user cookie.")
+
+mailbox = session.get(base + "mail", timeout=10)
+
+if mailbox.status_code != 200:
+    sys.exit(f"Mailbox returned HTTP {mailbox.status_code}, expected 200.")
+
+if (
+    "<h1>Inbox</h1>" not in mailbox.text
+    or "<strong>hacker</strong>" not in mailbox.text
+):
+    sys.exit("Missing inbox header or signed-in username.")
+
+wrong = session.post(
+    base + "api/auth/login",
+    data={"username": "hacker", "password": "nope"},
+    timeout=10,
+    allow_redirects=False,
+)
+
+if wrong.status_code != 401:
+    sys.exit(f"Wrong password returned HTTP {wrong.status_code}, expected 401.")
+
+empty = session.post(base + "api/auth/login", timeout=10, allow_redirects=False)
+
+if empty.status_code != 401:
+    sys.exit(f"Empty login returned HTTP {empty.status_code}, expected 401.")
+
+anonymous = requests.get(base + "mail", timeout=10)
+
+if anonymous.status_code != 404:
+    sys.exit(
+        f"Mailbox without a session returned HTTP {anonymous.status_code}, expected 404."
+    )
+
+print("Session cookie checks passed.")

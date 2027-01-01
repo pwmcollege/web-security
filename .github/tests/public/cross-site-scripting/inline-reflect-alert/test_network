@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+
+import atexit
+import errno
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+
+def expect_bind_error(kind, address, port, expected):
+    with socket.socket(type=kind) as listener:
+        try:
+            listener.bind((address, port))
+
+        except OSError as error:
+            if error.errno == expected:
+                return
+
+            sys.exit(
+                f"{kind.name} bind on {address}:{port} failed with {error}, "
+                f"expected {errno.errorcode[expected]}."
+            )
+
+    sys.exit(f"Hacker unexpectedly bound a {kind.name} socket to {address}:{port}.")
+
+
+if not Path("/run/netns/challenge_ns").exists():
+    sys.exit("Missing network namespace challenge_ns.")
+
+if os.geteuid() != 1000:
+    sys.exit(f"Expected hacker UID 1000, got {os.geteuid()}.")
+
+for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+    for port in (1, 80, 443, 1023):
+        expect_bind_error(kind, "127.0.0.1", port, errno.EACCES)
+
+    with socket.socket(type=kind) as listener:
+        listener.bind(("127.0.0.1", 1024))
+
+for host, address in (
+    ("cdn.internal", "10.0.13.36"),
+    ("challenge.internal", "10.0.13.37"),
+):
+    if socket.gethostbyname(host) != address:
+        sys.exit(f"Expected {host} to resolve to {address}.")
+
+    for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+        expect_bind_error(kind, address, 1024, errno.EADDRNOTAVAIL)
+
+init = Path("/challenge/.init").read_text().splitlines()
+prefix = "ip netns exec challenge_ns "
+
+for firewall in ("iptables-legacy", "ip6tables-legacy"):
+    command = prefix + firewall + " "
+    outbound = [
+        line.removeprefix(command)
+        for line in init
+        if line.startswith(command) and " OUTPUT " in line
+    ]
+    expected = ["-P OUTPUT DROP"]
+
+    if firewall == "iptables-legacy":
+        for protocol in ("tcp", "udp"):
+            expected.append(
+                f"-A OUTPUT -p {protocol} -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT"
+            )
+
+    expected.append("-A OUTPUT -o lo -j ACCEPT")
+
+    if firewall == "iptables-legacy":
+        for protocol in ("tcp", "udp"):
+            expected.append(
+                f"-A OUTPUT -o veth_ns -p {protocol} --sport 1:1023 -m conntrack --ctstate ESTABLISHED --ctdir REPLY -j ACCEPT"
+            )
+
+    if outbound != expected:
+        sys.exit(f"Unexpected {firewall} OUTPUT policy or rule order in .init.")
+
+for protocol in ("tcp", "udp"):
+    rule = f"iptables-legacy -A INPUT -p {protocol} -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT"
+
+    if prefix + rule not in init:
+        sys.exit(f"Missing {protocol} restriction for unprivileged ports in INPUT.")
+
+victim = Path("/challenge/victim").read_text()
+isolated = not socket.gethostname().endswith("~inline-reflect-alert")
+
+if ("libc.setns(" in victim) != isolated:
+    sys.exit("Victim namespace configuration differs from the expected setup.")
+
+server = subprocess.Popen(
+    ["/challenge/server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+)
+atexit.register(server.terminate)
+
+for url in ("https://challenge.internal/", "https://cdn.internal/fonts/geist.css"):
+    deadline = time.monotonic() + 20
+
+    while time.monotonic() < deadline:
+        try:
+            response = requests.get(url, timeout=2)
+            break
+
+        except requests.ConnectionError:
+            time.sleep(0.2)
+
+    else:
+        sys.exit(f"No response from {url} within 20 seconds.")
+
+    if response.status_code != 200 or not response.content:
+        sys.exit(f"Expected a nonempty HTTP 200 response from {url}.")
+
+print("Privileged port restrictions, HTTPS access and namespace configuration passed.")

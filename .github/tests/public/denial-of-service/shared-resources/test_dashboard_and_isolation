@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+dashboard = requests.get("http://localhost/", timeout=10)
+
+if dashboard.status_code != 200:
+    sys.exit(f"Dashboard returned HTTP {dashboard.status_code}, expected 200.")
+
+for host in ("https://challenge.internal/", "https://app.internal/"):
+    try:
+        requests.get(host, timeout=5)
+
+    except requests.exceptions.RequestException:
+        continue
+
+    sys.exit(f"Unexpected HTTP response from {host}.")
+
+print("Dashboard access and internal host isolation passed.")

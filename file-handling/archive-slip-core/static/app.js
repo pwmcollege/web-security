@@ -1,1 +1,1 @@
-../../../denial-of-service/decompression-bomb/static/app/app.js
+../../archive-symlink/static/app.js

@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+
+import sys
+import time
+
+import requests
+
+deadline = time.monotonic() + 20
+
+while time.monotonic() < deadline:
+    try:
+        response = requests.get("https://challenge.internal/", timeout=2)
+        break
+
+    except requests.ConnectionError:
+        time.sleep(0.2)
+
+else:
+    sys.exit("No response from challenge.internal:443 within 20 seconds.")
+
+if response.status_code != 400 or not response.text.startswith("Missing "):
+    sys.exit(
+        f"GET / without parameters returned HTTP {response.status_code}, expected HTTP 400 with a missing parameter error."
+    )
+
+print("GET / returned the expected missing parameter error.")

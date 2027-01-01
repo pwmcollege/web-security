@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+
+import atexit
+import subprocess
+import sys
+import time
+
+import requests
+
+base = "http://challenge.internal/"
+marker = "pwm.college"
+
+server = subprocess.Popen(
+    ["/challenge/server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+)
+atexit.register(server.terminate)
+
+deadline = time.monotonic() + 20
+
+while time.monotonic() < deadline:
+    try:
+        requests.get(base, timeout=2)
+        break
+
+    except requests.exceptions.RequestException:
+        time.sleep(0.2)
+
+else:
+    sys.exit("No response from challenge.internal within 20 seconds.")
+
+page = requests.get(base, params={"role": "guest", "message": marker}, timeout=10)
+
+if page.status_code != 200:
+    sys.exit(f"Page returned HTTP {page.status_code}, expected 200.")
+
+if marker not in page.text:
+    sys.exit("Missing message marker in the response.")
+
+refused = requests.post(base + "showflag", timeout=10)
+
+if refused.status_code != 401:
+    sys.exit(
+        f"Flag request without the secret returned HTTP {refused.status_code}, expected 401."
+    )
+
+print("Page rendering passed.")

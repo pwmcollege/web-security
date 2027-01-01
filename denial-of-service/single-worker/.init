@@ -1,25 +1,30 @@
 #!/bin/bash
 
+set -e
+
 find -L /challenge -type f -exec chmod 0444 {} +
+
 echo -e "10.0.13.37\tchallenge.internal" >>/etc/hosts
 echo -e "10.0.13.36\tcdn.internal" >>/etc/hosts
 echo -e "10.0.13.38\tapp.internal" >>/etc/hosts
 
-# Network setup
+# Configure the challenge network
 ip addr add 10.0.13.36/32 dev eth0
 ip addr add 10.0.13.37/32 dev eth0
 ip addr add 10.0.13.38/32 dev eth0
-ip route del local 10.0.13.36/32
-ip route del local 10.0.13.37/32
-ip route del local 10.0.13.38/32
-ip route add local 10.0.13.36/32 dev lo src 127.0.0.1
-ip route add local 10.0.13.37/32 dev lo src 127.0.0.1
-ip route add local 10.0.13.38/32 dev lo src 127.0.0.1
 
-# Reject packets sent to the internal hosts at non-privileged ports
-iptables-legacy -A INPUT -p tcp -d 10.0.13.36 --dport 1024: -j REJECT
-iptables-legacy -A INPUT -p tcp -d 10.0.13.37 --dport 1024: -j REJECT
-iptables-legacy -A INPUT -p tcp -d 10.0.13.38 --dport 1024: -j REJECT
+# Route local traffic through loopback
+ip route replace local 10.0.13.36/32 dev lo src 127.0.0.1
+ip route replace local 10.0.13.37/32 dev lo src 127.0.0.1
+ip route replace local 10.0.13.38/32 dev lo src 127.0.0.1
+
+# Reject incoming traffic to unprivileged ports
+iptables-legacy -A INPUT -p tcp -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT
+iptables-legacy -A INPUT -p udp -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT
+
+# Reject outgoing traffic to unprivileged ports
+iptables-legacy -A OUTPUT -p tcp -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT
+iptables-legacy -A OUTPUT -p udp -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT
 
 iptables-legacy -A OUTPUT -d 10.0.13.37 -m owner ! --uid-owner 0 -j REJECT
 
@@ -33,7 +38,7 @@ until curl -fs --cacert /etc/ssl/certs/internal.cert.pem https://app.internal/he
 
 nginx -c /challenge/nginx.conf
 
-chmod 544 /challenge/monitor
+chmod 555 /challenge/monitor
 /challenge/monitor &
 
 until curl -fs --noproxy '*' --max-time 2 http://127.0.0.1:80/ >/dev/null; do sleep 0.1; done

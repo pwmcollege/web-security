@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+dashboard = requests.get("http://localhost/", timeout=10)
+
+if dashboard.status_code != 200:
+    sys.exit(f"Dashboard returned HTTP {dashboard.status_code}, expected 200.")
+
+health = requests.get("https://app.internal/health", timeout=10)
+
+if health.status_code != 200 or health.text.strip() != "OK":
+    sys.exit(f"App returned HTTP {health.status_code}, expected 200 OK.")
+
+blocked = "https://challenge.internal/"
+
+try:
+    requests.get(blocked, timeout=5)
+
+except requests.exceptions.RequestException:
+    pass
+
+else:
+    sys.exit(f"Unexpected HTTP response from {blocked}.")
+
+print("Dashboard and application health checks passed.")

@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+
+import io
+import re
+import sys
+import tarfile
+
+import requests
+
+base = "https://challenge.internal/"
+
+session = requests.Session()
+
+health = requests.get(base + "health", timeout=10)
+
+if health.status_code != 200:
+    sys.exit(f"Health returned HTTP {health.status_code}, expected 200.")
+
+page = session.get(base, timeout=10)
+
+if page.status_code != 200:
+    sys.exit(f"Home returned HTTP {page.status_code}, expected 200.")
+
+found = re.search(r'name="csrf-token" content="([^"]+)"', page.text)
+
+if not found:
+    sys.exit("Missing CSRF token on the home page.")
+
+archive = io.BytesIO()
+
+with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+    note = b"pwm.college\n"
+    entry = tarfile.TarInfo("note.txt")
+    entry.size = len(note)
+    tar.addfile(entry, io.BytesIO(note))
+
+headers = {
+    "Content-Type": "application/gzip",
+    "X-Archive-Name": "plain.tar.gz",
+    "X-CSRF-Token": found.group(1),
+    "X-Unpack-Request": "1",
+}
+
+extracted = session.post(
+    base + "api/extract", data=archive.getvalue(), headers=headers, timeout=30
+)
+
+if extracted.status_code != 200:
+    sys.exit(f"Extract returned HTTP {extracted.status_code}, expected 200.")
+
+names = [entry["path"] for entry in extracted.json()["files"]]
+
+if "note.txt" not in names:
+    sys.exit("Missing note.txt in the extracted files.")
+
+untokened = session.post(
+    base + "api/extract",
+    data=archive.getvalue(),
+    headers={key: value for key, value in headers.items() if key != "X-CSRF-Token"},
+    timeout=10,
+)
+
+if untokened.status_code != 403:
+    sys.exit(
+        f"Extract without a token returned HTTP {untokened.status_code}, expected 403."
+    )
+
+print("Archive extraction and CSRF checks passed.")

@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+
+import atexit
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.parse import urljoin
+
+import requests
+
+
+def get(url):
+    deadline = time.monotonic() + 20
+
+    while time.monotonic() < deadline:
+        try:
+            return requests.get(url, allow_redirects=False, timeout=3)
+
+        except requests.exceptions.SSLError:
+            sys.exit(f"TLS handshake failed for {url}.")
+
+        except requests.ConnectionError:
+            time.sleep(0.2)
+
+    sys.exit(f"No response from {url} within 20 seconds.")
+
+
+def check_response(response, media_type):
+    if response.status_code != 200:
+        sys.exit(
+            f"GET {response.url} returned HTTP {response.status_code}, expected 200."
+        )
+
+    actual = response.headers.get("Content-Type", "").partition(";")[0]
+
+    if actual != media_type or not response.content:
+        sys.exit(
+            f"GET {response.url} expected a nonempty {media_type} response, got {actual!r} and {len(response.content)} bytes."
+        )
+
+
+server = subprocess.Popen(
+    ["/challenge/server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+)
+atexit.register(server.terminate)
+
+if not Path("/run/netns/challenge_ns").exists():
+    for path in ("challenge.internal/static/style.css", "cdn.internal/fonts/geist.css"):
+        response = get(f"http://{path}?marker=pwm.college")
+        expected = f"https://{path}?marker=pwm.college"
+
+        if response.status_code != 308 or response.headers.get("Location") != expected:
+            sys.exit(f"GET {response.url} expected HTTP 308 to {expected}.")
+
+for base, stylesheet in (
+    ("https://challenge.internal/", "https://cdn.internal/fonts/geist.css"),
+    ("http://127.0.0.1/", "./assets/fonts/geist.css"),
+):
+    page = get(base)
+
+    if (
+        page.status_code == 302
+        and urljoin(base, page.headers.get("Location")) == base + "login"
+    ):
+        page = get(base + "login")
+
+    check_response(page, "text/html")
+
+    if f'href="{stylesheet}"' not in page.text:
+        sys.exit(f"GET {page.url} did not reference {stylesheet}.")
+
+    font = get(urljoin(page.url, stylesheet))
+    check_response(font, "text/css")
+
+    if b"@font-face" not in font.content:
+        sys.exit(f"GET {font.url} returned no font declarations.")
+
+    style = get(base + "static/style.css")
+    check_response(style, "text/css")
+
+    if style.content != Path("/challenge/static/style.css").read_bytes():
+        sys.exit(f"GET {style.url} did not match the challenge stylesheet.")
+
+print("HTTP and HTTPS served the challenge page, local stylesheet and CDN fonts.")

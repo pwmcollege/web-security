@@ -1,1 +1,1 @@
-../../../path-traversal-alias/public/static/focus.js
+../../../path-traversal/static/focus.js

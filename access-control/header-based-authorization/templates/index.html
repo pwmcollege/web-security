@@ -1,1 +1,20 @@
-../../query-logic-authorization/templates/index.html
+{% extends "mailbox.html" %}
+{% block tools %}
+    <form role="search" action="./api/mail">
+        <input type="hidden" name="folder" value="inbox">
+        <input id="mailbox-query"
+               type="search"
+               name="q"
+               size="14"
+               aria-label="Search inbox">
+        <button>Search</button>
+    </form>
+    <p role="status" id="results"></p>
+    <template id="result">
+        <article>
+            <h3></h3>
+            <p></p>
+            <p data-body></p>
+        </article>
+    </template>
+{% endblock %}

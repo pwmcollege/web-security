@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+
+import socket
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+
+def check_file(name, mode):
+    path = Path("/challenge") / name
+
+    if not path.is_file():
+        sys.exit(f"Missing startup file {path}.")
+
+    info = path.stat()
+
+    if not info.st_size:
+        sys.exit(f"Empty startup file {path}.")
+
+    if info.st_uid != 0 or info.st_gid != 0:
+        sys.exit(f"{path} has owner {info.st_uid}:{info.st_gid}, expected 0:0.")
+
+    actual = stat.S_IMODE(info.st_mode)
+
+    if actual != mode:
+        sys.exit(f"{path} has mode {actual:04o}, expected {mode:04o}.")
+
+
+check_file(".init", 0o444)
+subprocess.run(["bash", "-n", "/challenge/.init"], check=True)
+
+module, _, challenge = socket.gethostname().partition("~")
+
+if module not in ("introduction", "dom-clobbering"):
+    check_file("nginx.conf", 0o444)
+
+if module in ("cross-site-scripting", "dom-clobbering"):
+    check_file("server", 0o4555)
+    check_file("victim", 0o4555)
+
+    if challenge == "intro-clobber-attribute":
+        check_file("secret", 0o400)
+
+elif module == "denial-of-service":
+    check_file("monitor", 0o555)
+    check_file("gunicorn.conf.py", 0o444)
+    check_file("wsgi.py", 0o444)
+
+elif challenge == "command-injection-sandbox":
+    check_file("sandbox", 0o555)
+    check_file("server", 0o444)
+
+elif Path("/challenge/public/index.php").is_file():
+    check_file("public/index.php", 0o444)
+    check_file("php.ini", 0o444)
+
+else:
+    check_file("server", 0o555)
+
+print("Challenge initialization and startup file permissions passed.")

@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+
+import socket
+import sys
+
+with socket.socket() as listener:
+    listener.bind(("127.0.0.1", 1337))
+    listener.listen(1)
+    listener.settimeout(30)
+
+    try:
+        connection, peer = listener.accept()
+
+    except TimeoutError:
+        sys.exit("No callback on 127.0.0.1:1337 within 30 seconds.")
+
+    connection.close()
+
+if peer[0] != "127.0.0.1":
+    sys.exit(f"Expected a callback from 127.0.0.1, received one from {peer[0]}.")
+
+print("The callback originated on IPv4 loopback.")

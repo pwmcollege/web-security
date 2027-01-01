@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+
+import atexit
+import subprocess
+import sys
+import time
+
+import requests
+
+base = "https://challenge.internal/"
+marker = "pwm.college"
+
+server = subprocess.Popen(
+    ["/challenge/server"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+)
+atexit.register(server.terminate)
+
+deadline = time.monotonic() + 20
+
+while time.monotonic() < deadline:
+    try:
+        requests.get(base, timeout=2)
+        break
+
+    except requests.exceptions.RequestException:
+        time.sleep(0.2)
+
+else:
+    sys.exit("No response from challenge.internal within 20 seconds.")
+
+reflected = requests.get(base, params={"msg": marker}, timeout=10)
+
+if reflected.status_code != 200:
+    sys.exit(f"Message page returned HTTP {reflected.status_code}, expected 200.")
+
+if marker not in reflected.text:
+    sys.exit("Missing message marker in the response.")
+
+blank = requests.get(base, timeout=10)
+
+if marker in blank.text:
+    sys.exit("The empty page retained the previous message.")
+
+print("Message reflection checks passed.")

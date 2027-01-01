@@ -1,28 +1,49 @@
 #!/bin/bash
 
+set -e
+
 find -L /challenge -type f -exec chmod 0444 {} +
+
 echo -e "10.0.13.37\tchallenge.internal" >>/etc/hosts
 echo -e "10.0.13.36\tcdn.internal" >>/etc/hosts
 
+# Create the challenge network namespace
 ip netns add challenge_ns
+ip link add veth_host type veth peer name veth_ns netns challenge_ns
 
-ip link add veth_host type veth peer name veth_ns
-
-ip link set veth_ns netns challenge_ns
-
+# Configure the hacker network
 ip addr add 10.0.13.1/24 dev veth_host
 ip link set veth_host up
 
-ip netns exec challenge_ns ip addr add 10.0.13.37/24 dev veth_ns
-ip netns exec challenge_ns ip addr add 10.0.13.36/24 dev veth_ns
-ip netns exec challenge_ns ip link set veth_ns up
-ip netns exec challenge_ns ip link set lo up
+# Configure the challenge network
+ip -n challenge_ns addr add 10.0.13.37/24 dev veth_ns
+ip -n challenge_ns addr add 10.0.13.36/24 dev veth_ns
+ip -n challenge_ns link set lo up
 
-ip netns exec challenge_ns iptables-legacy -A INPUT -p udp -d 10.0.13.36 --dport 1024: -j REJECT
-ip netns exec challenge_ns iptables-legacy -A INPUT -p udp -d 10.0.13.37 --dport 1024: -j REJECT
+# Block outbound traffic by default
+ip netns exec challenge_ns iptables-legacy -P OUTPUT DROP
+ip netns exec challenge_ns ip6tables-legacy -P OUTPUT DROP
+
+# Reject incoming traffic to unprivileged ports
+ip netns exec challenge_ns iptables-legacy -A INPUT -p tcp -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT
+ip netns exec challenge_ns iptables-legacy -A INPUT -p udp -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT
+
+# Reject outgoing traffic to unprivileged ports
+ip netns exec challenge_ns iptables-legacy -A OUTPUT -p tcp -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT
+ip netns exec challenge_ns iptables-legacy -A OUTPUT -p udp -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT
+
+# Allow local traffic
+ip netns exec challenge_ns iptables-legacy -A OUTPUT -o lo -j ACCEPT
+ip netns exec challenge_ns ip6tables-legacy -A OUTPUT -o lo -j ACCEPT
+
+# Allow replies from privileged ports to the hacker
+ip netns exec challenge_ns iptables-legacy -A OUTPUT -o veth_ns -p tcp --sport 1:1023 -m conntrack --ctstate ESTABLISHED --ctdir REPLY -j ACCEPT
+ip netns exec challenge_ns iptables-legacy -A OUTPUT -o veth_ns -p udp --sport 1:1023 -m conntrack --ctstate ESTABLISHED --ctdir REPLY -j ACCEPT
+
+# Bring up the challenge interface
+ip -n challenge_ns link set veth_ns up
 
 ip netns exec challenge_ns /opt/cdn/server &
 nginx -c /challenge/nginx.conf
 
-chmod 4555 /challenge/server
-chmod 4555 /challenge/victim
+chmod 4555 /challenge/server /challenge/victim

@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+
+import socket
+import sys
+import time
+
+deadline = time.monotonic() + 20
+
+while time.monotonic() < deadline:
+    try:
+        with socket.create_connection(("127.0.0.1", 1337), timeout=5) as connection:
+            if not connection.recv(4096):
+                sys.exit("127.0.0.1:1337 closed the connection without sending data.")
+
+        break
+
+    except ConnectionRefusedError:
+        time.sleep(0.2)
+
+else:
+    sys.exit("No TCP listener on 127.0.0.1:1337 within 20 seconds.")
+
+print("TCP listener responded on 127.0.0.1:1337.")

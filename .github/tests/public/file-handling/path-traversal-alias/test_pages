@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+base = "https://challenge.internal/"
+
+health = requests.get(base + "health", timeout=10)
+
+if health.status_code != 200 or health.text.strip() != "OK":
+    sys.exit(f"Health returned HTTP {health.status_code}, expected 200 OK.")
+
+home = requests.get(base, timeout=10)
+
+if home.status_code != 200:
+    sys.exit(f"Home returned HTTP {home.status_code}, expected 200.")
+
+pages = requests.get(base + "api/pages", timeout=10)
+
+if pages.status_code != 200:
+    sys.exit(f"Pages returned HTTP {pages.status_code}, expected 200.")
+
+if not isinstance(pages.json().get("pages"), list):
+    sys.exit("Expected a list in the pages field.")
+
+missing = requests.get(base + "api/pages/nothing-here.txt/raw", timeout=10)
+
+if missing.status_code != 404:
+    sys.exit(f"Missing page returned HTTP {missing.status_code}, expected 404.")
+
+wrong_method = requests.post(base + "api/pages", timeout=10)
+
+if wrong_method.status_code != 405:
+    sys.exit(f"Pages via POST returned HTTP {wrong_method.status_code}, expected 405.")
+
+print("Page retrieval and method checks passed.")

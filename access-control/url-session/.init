@@ -1,6 +1,8 @@
 #!/bin/bash
 
 find -L /challenge -type f -exec chmod 0444 {} +
+
+# Network setup
 echo -e "127.0.0.3\tchallenge.internal" >>/etc/hosts
 echo -e "127.0.0.2\tcdn.internal" >>/etc/hosts
 

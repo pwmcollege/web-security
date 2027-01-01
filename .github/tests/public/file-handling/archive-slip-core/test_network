@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+
+import errno
+import select
+import socket
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+
+def check_listener(address, port, kind):
+    with socket.socket(type=kind) as listener, socket.socket(type=kind) as client:
+        listener.bind((address, port))
+
+        if kind == socket.SOCK_STREAM:
+            listener.listen()
+
+        client.settimeout(2)
+
+        try:
+            client.connect(listener.getsockname())
+            client.sendall(b"pwm.college")
+
+        except OSError as error:
+            if address == "127.0.0.1" or error.errno not in (
+                errno.EPERM,
+                errno.EACCES,
+                errno.ECONNREFUSED,
+            ):
+                raise
+
+        readable, _, _ = select.select([listener], [], [], 0.2)
+
+        if address == "127.0.0.1" and not readable:
+            sys.exit(f"No {kind.name} traffic received on loopback.")
+
+        if address != "127.0.0.1" and readable:
+            sys.exit(f"Unexpected {kind.name} traffic on {address}:{port}.")
+
+
+init = Path("/challenge/.init").read_text().splitlines()
+
+for chain in ("INPUT", "OUTPUT"):
+    for protocol in ("tcp", "udp"):
+        rule = f"iptables-legacy -A {chain} -p {protocol} -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT"
+
+        if rule not in init:
+            sys.exit(
+                f"Missing {protocol} restriction for unprivileged ports in {chain}."
+            )
+
+hosts = {"cdn.internal": "10.0.13.36", "challenge.internal": "10.0.13.37"}
+
+if socket.gethostname().startswith("denial-of-service~"):
+    hosts["app.internal"] = "10.0.13.38"
+
+for host, address in hosts.items():
+    if socket.gethostbyname(host) != address:
+        sys.exit(f"Expected {host} to resolve to {address}.")
+
+for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+    for port in (1, 80, 443, 1023):
+        with socket.socket(type=kind) as listener:
+            try:
+                listener.bind(("127.0.0.1", port))
+
+            except OSError as error:
+                if error.errno != errno.EACCES:
+                    sys.exit(
+                        f"{kind.name} bind on port {port} failed with {error}, expected EACCES."
+                    )
+
+            else:
+                sys.exit(
+                    f"Hacker bound a {kind.name} socket to privileged port {port}."
+                )
+
+    check_listener("127.0.0.1", 1024, kind)
+
+    for address in hosts.values():
+        for port in (1024, 65535):
+            check_listener(address, port, kind)
+
+deadline = time.monotonic() + 20
+
+while time.monotonic() < deadline:
+    try:
+        asset = requests.get("https://cdn.internal/fonts/geist.css", timeout=2)
+        break
+
+    except requests.ConnectionError:
+        time.sleep(0.2)
+
+else:
+    sys.exit("No response from cdn.internal within 20 seconds.")
+
+if asset.status_code != 200 or not asset.content:
+    sys.exit("Expected a nonempty stylesheet from cdn.internal/fonts/geist.css.")
+
+print("CDN access, loopback and TCP/UDP filtering passed.")

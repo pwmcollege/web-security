@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+
+import sys
+
+import requests
+
+dashboard = requests.get("http://localhost/", timeout=10)
+
+if dashboard.status_code != 200:
+    sys.exit(f"Dashboard returned HTTP {dashboard.status_code}, expected 200.")
+
+health = requests.get("http://localhost:81/health", timeout=10)
+
+if health.status_code != 200 or health.text.strip() != "OK":
+    sys.exit(f"App returned HTTP {health.status_code}, expected 200 OK.")
+
+landing = requests.get("http://localhost:81/", timeout=10)
+
+if landing.status_code != 200:
+    sys.exit(f"App landing returned HTTP {landing.status_code}, expected 200.")
+
+print("Dashboard and application health checks passed.")
