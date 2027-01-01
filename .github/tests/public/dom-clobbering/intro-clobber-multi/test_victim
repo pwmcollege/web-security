@@ -41,9 +41,13 @@ def visit(url):
 if "Invalid url" not in visit("ftp://challenge.internal/").stdout:
     sys.exit("Victim did not reject the FTP URL.")
 
-visited = visit(base)
+url = base + "?sequence=1"
+visited = visit(url)
 
-if visited.returncode or "Visiting" not in visited.stdout:
-    sys.exit("Victim did not visit the requested page.")
+if visited.returncode:
+    sys.exit(f"Victim exited with status {visited.returncode} while visiting {url}.")
+
+if f"Visiting {url}" not in visited.stdout:
+    sys.exit(f"Victim did not visit {url}.")
 
 print("Victim browser check passed.")
