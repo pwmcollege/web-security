@@ -1,18 +1,14 @@
 #!/usr/local/bin/python -I
 
 import errno
-import json
 import mimetypes
 import os
 import secrets
-import shutil
 import signal
 import sqlite3
 import stat
 import tempfile
 import time
-from contextlib import ExitStack
-from io import BytesIO
 from pathlib import Path
 from threading import Lock
 
@@ -27,7 +23,6 @@ from flask import (
     send_file,
     session,
 )
-from werkzeug.datastructures import FileStorage
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -93,27 +88,6 @@ def filesystem_error(error):
 
     app.logger.error("Drive filesystem operation failed", exc_info=error)
     return jsonify(error="Drive could not complete that operation."), 500
-
-
-def validate_name(name):
-    if (
-        not isinstance(name, str)
-        or not name.strip()
-        or name in {".", ".."}
-        or "/" in name
-        or "\\" in name
-        or any(ord(character) < 32 or ord(character) == 127 for character in name)
-    ):
-        abort(400, "Enter a name without slashes.")
-
-    try:
-        if len(name.encode("utf-8")) > 255:
-            abort(400, "That name is too long.")
-
-    except UnicodeEncodeError:
-        abort(400, "That name contains an invalid character.")
-
-    return name
 
 
 def json_body():
@@ -258,7 +232,7 @@ def initialize_database():
     if os.geteuid() == 0 and flag_file.is_file():
         flag = flag_file.read_text().strip()
 
-    with db, ExitStack() as g.undo:
+    with db:
         hacker = create_account("hacker", "1337")
         create_account("guest", "password")
         admin = create_account("admin", secrets.token_hex(64))
@@ -269,8 +243,7 @@ def initialize_database():
         restricted = add_entry(staff, team, "Restricted", "folder")
         db.execute("UPDATE entries SET restricted = 1 WHERE id = ?", (restricted,))
         entry = add_entry(staff, restricted, "flag", "file")
-        add_version(entry, admin, FileStorage(BytesIO(f"{flag}\n".encode())))
-        g.undo.pop_all()
+        add_version(entry, admin, f"{flag}\n".encode())
 
 
 def create_account(username, password):
@@ -287,12 +260,6 @@ def create_account(username, password):
     return user
 
 
-def personal_drive(user):
-    return (
-        get_db().execute("SELECT id FROM drives WHERE owner = ?", (user,)).fetchone()[0]
-    )
-
-
 def new_drive(name, manager):
     db = get_db()
     drive = key()
@@ -302,18 +269,6 @@ def new_drive(name, manager):
     return drive
 
 
-def folders(drive, parent):
-    root = Path(directory, drive)
-
-    if not parent:
-        return root
-
-    db = get_db()
-    row = db.execute("SELECT path FROM entry_tree WHERE id = ?", (parent,)).fetchone()
-
-    return root / row["path"]
-
-
 def add_entry(drive, parent, name, kind):
     entry = key()
     get_db().execute(
@@ -321,38 +276,15 @@ def add_entry(drive, parent, name, kind):
         (entry, drive, parent, name, kind, now()),
     )
 
-    if (
-        kind == "folder"
-        and get_db()
-        .execute("SELECT 1 FROM drives WHERE id = ? AND owner IS NOT NULL", (drive,))
-        .fetchone()
-    ):
-        path = folders(drive, parent) / name
-        path.mkdir()
-        g.undo.callback(path.rmdir)
-
-    touch(parent)
-
     return entry
-
-
-def touch(entry):
-    if entry:
-        get_db().execute("UPDATE entries SET modified = ? WHERE id = ?", (now(), entry))
 
 
 def add_version(entry, author, source):
     db = get_db()
-    item = db.execute(
-        """SELECT e.*, d.owner AS ownerId FROM entries e
-           JOIN drives d ON d.id = e.drive WHERE e.id = ?""",
-        (entry,),
-    ).fetchone()
-    version = item["version"] + 1
+    version = 1
     content = archive / key()
-    g.undo.callback(content.unlink, missing_ok=True)
 
-    source.save(content)
+    content.write_bytes(source)
 
     timestamp = now()
     db.execute(
@@ -363,61 +295,6 @@ def add_version(entry, author, source):
         "UPDATE entries SET version = ?, modified = ? WHERE id = ?",
         (version, timestamp, entry),
     )
-
-    if item["ownerId"]:
-        path = folders(item["drive"], item["parent"]) / item["name"]
-
-        if version > 1:
-            stage_removal(path)
-
-        path.hardlink_to(content)
-        g.undo.callback(path.unlink)
-
-
-def stage_removal(path):
-    retired = archive / key()
-    path.rename(retired)
-    g.undo.callback(retired.rename, path)
-
-    if retired.is_dir():
-        g.after_commit.callback(shutil.rmtree, retired)
-    else:
-        g.after_commit.callback(retired.unlink)
-
-
-def rename(item, name):
-    if item["name"] == name:
-        return
-
-    get_db().execute("UPDATE entries SET name = ? WHERE id = ?", (name, item["id"]))
-
-    if item["ownerId"]:
-        old = folders(item["drive"], item["parent"]) / item["name"]
-        new = old.with_name(name)
-        old.rename(new)
-        g.undo.callback(new.rename, old)
-
-    touch(item["parent"])
-
-
-def remove(item):
-    db = get_db()
-
-    if item["ownerId"]:
-        stage_removal(folders(item["drive"], item["parent"]) / item["name"])
-
-    versions = db.execute(
-        """WITH RECURSIVE tree(id) AS (
-            SELECT ? UNION ALL SELECT e.id FROM entries e JOIN tree t ON e.parent = t.id
-        ) SELECT content FROM versions JOIN tree ON entry = tree.id""",
-        (item["id"],),
-    )
-
-    for (content,) in versions:
-        g.after_commit.callback((archive / content).unlink)
-
-    db.execute("DELETE FROM entries WHERE id = ?", (item["id"],))
-    touch(item["parent"])
 
 
 def membership_map(user):
@@ -454,16 +331,13 @@ def catalog(user):
     rows = get_db().execute(
         """WITH RECURSIVE rights AS (
                SELECT s.entry, max(r.priority) AS priority, max(s.share) AS share,
-                      max(s.origin = s.entry) AS direct,
-                      json_group_array(json_array(s.role, s.share, s.origin, o.name)
-                                       ORDER BY s.origin IS NOT NULL, s.origin = s.entry) AS sources
+                      max(s.origin = s.entry) AS direct
                FROM access_sources s
                JOIN roles r ON r.name = s.role
-               LEFT JOIN entries o ON o.id = s.origin
                WHERE s.user = :user GROUP BY s.entry
            ), visible AS (
                SELECT e.*, v.size, t.path, r.name AS role, r.can_edit,
-                      p.share, p.direct, p.sources,
+                      p.share, p.direct,
                       EXISTS (SELECT 1 FROM item_grants i WHERE i.entry = e.id) AS shared
                FROM entries e
                JOIN entry_tree t ON t.id = e.id
@@ -488,22 +362,6 @@ def catalog(user):
     for row in rows:
         entry = row["id"]
         drive = drives[row["drive"]]
-        sources = []
-
-        for role, share, origin, name in json.loads(row["sources"]):
-            if not origin:
-                label = (
-                    "Ownership" if drive["personal"] else f"Member of {drive['name']}"
-                )
-            elif origin == entry:
-                label = "Shared directly"
-            else:
-                label = f"Inherited from {name}"
-
-            sources.append(
-                f"{label} · {role.title()}" + (" · Can share" if share else "")
-            )
-
         visible[entry] = {
             "id": entry,
             "name": row["name"],
@@ -517,7 +375,6 @@ def catalog(user):
             "size": row["size"],
             "mime": file_mime(row["name"]) if row["kind"] == "file" else None,
             "role": row["role"],
-            "sources": sources,
             "path": row["path"] if drive["personal"] else None,
             "sharedWithMe": bool(row["direct"]),
             "shared": bool(row["shared"]),
@@ -556,32 +413,23 @@ def open_workspace():
     if request.is_json:
         request.get_json(silent=True)
 
-    elif request.mimetype == "multipart/form-data":
-        request.get_data(parse_form_data=True)
-
     lock.acquire()
-    g.undo = ExitStack()
-    g.after_commit = ExitStack()
+    g.workspace_open = True
 
 
 @app.after_request
 def finish_workspace(response):
-    if "undo" in g and response.status_code < 400:
+    if g.get("workspace_open") and response.status_code < 400:
         g.db.commit()
-
-        g.undo.pop_all()
-        g.after_commit.close()
 
     return response
 
 
 @app.teardown_request
 def close_workspace(error):
-    if "undo" in g:
+    if g.pop("workspace_open", False):
         try:
             g.db.rollback()
-
-            g.pop("undo").close()
         finally:
             lock.release()
 
@@ -679,79 +527,9 @@ def require_entry(entry, permission=None, kind=None):
     return item
 
 
-def destination(data):
-    parent = data.get("parent")
-    drive = data.get("drive")
-
-    if parent not in (None, ""):
-        folder = require_entry(parent, "canEdit", "folder")
-
-        if drive is not None and drive != folder["drive"]:
-            abort(400, "Choose a folder in this drive.")
-
-        return folder["drive"], parent
-
-    if drive is None:
-        drive = personal_drive(g.user)
-
-    if not isinstance(drive, str) or not membership_map(g.user).get(drive, {}).get(
-        "canEdit"
-    ):
-        abort(403, "Choose a drive you can edit.")
-
-    return drive, None
-
-
 @app.get("/api/entries")
 def list_entries():
     return snapshot()
-
-
-@app.post("/api/folders")
-def create_folder():
-    data = json_body()
-    drive, parent = destination(data)
-    add_entry(drive, parent, validate_name(data.get("name")), "folder")
-
-    return snapshot(), 201
-
-
-@app.post("/api/upload")
-def upload():
-    drive, parent = destination(request.form)
-    uploads = request.files.getlist("files")
-
-    if not uploads:
-        abort(400, "Choose at least one file.")
-
-    for file in uploads:
-        entry = add_entry(drive, parent, validate_name(file.filename), "file")
-        add_version(entry, g.user, file)
-
-    return snapshot(), 201
-
-
-@app.patch("/api/entries")
-def rename_entry():
-    data = json_body()
-    item = require_entry(data.get("id"), "canEdit")
-    rename(item, validate_name(data.get("name")))
-
-    return snapshot()
-
-
-@app.delete("/api/entries")
-def delete_entry():
-    remove(require_entry(json_body().get("id"), "canDelete"))
-
-    return snapshot()
-
-
-@app.post("/api/drives")
-def create_drive():
-    new_drive(validate_name(json_body().get("name")), g.user)
-
-    return snapshot(), 201
 
 
 def require_manager(drive):
@@ -761,17 +539,6 @@ def require_manager(drive):
         abort(403, "Only managers can change this drive.")
 
     return membership
-
-
-@app.patch("/api/drives/<drive>")
-def rename_drive(drive):
-    require_manager(drive)
-    get_db().execute(
-        "UPDATE drives SET name = ? WHERE id = ?",
-        (validate_name(json_body().get("name")), drive),
-    )
-
-    return snapshot()
 
 
 def person(data):
@@ -977,41 +744,6 @@ def revision(entry, version):
         abort(404, "Version not found.")
 
     return row
-
-
-@app.get("/api/entries/<entry>/versions")
-def history(entry):
-    require_entry(entry, kind="file")
-
-    return snapshot(
-        versions=[
-            {
-                "version": row["version"],
-                "author": row["author_name"],
-                "modified": row["modified"],
-                "size": row["size"],
-            }
-            for row in get_db().execute(
-                """SELECT v.version, v.modified, v.size, p.name AS author_name
-                   FROM versions v JOIN people p ON p.id = v.author
-                   WHERE v.entry = ? ORDER BY v.version DESC""",
-                (entry,),
-            )
-        ]
-    )
-
-
-@app.post("/api/entries/<entry>/versions")
-def upload_version(entry):
-    require_entry(entry, "canEdit", "file")
-    file = request.files.get("file")
-
-    if not file:
-        abort(400, "Choose a file to upload.")
-
-    add_version(entry, g.user, file)
-
-    return snapshot(), 201
 
 
 def attachment(content, name):

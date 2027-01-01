@@ -1,1 +1,27 @@
-../../direct-object-reference/templates/index.html
+{% extends "mailbox.html" %}
+{% block tools %}
+    <button popovertarget="compose-form">New draft</button>
+    <form popover
+          id="compose-form"
+          method="post"
+          action="./api/drafts"
+          data-method="PUT">
+        <label for="to">To</label>
+        <br>
+        <input id="to" name="to" size="14" autofocus>
+        <p>
+            <label for="subject">Subject</label>
+            <br>
+            <input id="subject" name="subject" size="14">
+        </p>
+        <p>
+            <label for="body">Message</label>
+            <br>
+            <textarea id="body" name="body" rows="4" cols="14"></textarea>
+        </p>
+        <p role="alert"></p>
+        <button>Save draft</button>
+        <button type="button" popovertarget="compose-form" popovertargetaction="hide">Close</button>
+    </form>
+    <script>document.querySelector("#compose-form").action += "/" + crypto.randomUUID();</script>
+{% endblock %}

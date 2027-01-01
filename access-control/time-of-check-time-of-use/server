@@ -1,7 +1,6 @@
 #!/usr/local/bin/python -I
 
 import errno
-import json
 import mimetypes
 import os
 import secrets
@@ -93,36 +92,6 @@ def filesystem_error(error):
 
     app.logger.error("Drive filesystem operation failed", exc_info=error)
     return jsonify(error="Drive could not complete that operation."), 500
-
-
-def validate_name(name):
-    if (
-        not isinstance(name, str)
-        or not name.strip()
-        or name in {".", ".."}
-        or "/" in name
-        or "\\" in name
-        or any(ord(character) < 32 or ord(character) == 127 for character in name)
-    ):
-        abort(400, "Enter a name without slashes.")
-
-    try:
-        if len(name.encode("utf-8")) > 255:
-            abort(400, "That name is too long.")
-
-    except UnicodeEncodeError:
-        abort(400, "That name contains an invalid character.")
-
-    return name
-
-
-def json_body():
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, dict):
-        abort(400, "Invalid request.")
-
-    return data
 
 
 def now():
@@ -309,15 +278,6 @@ def personal_drive(user):
     )
 
 
-def new_drive(name, manager):
-    db = get_db()
-    drive = key()
-    db.execute("INSERT INTO drives VALUES (?, ?, NULL)", (drive, name))
-    db.execute("INSERT INTO members VALUES (?, ?, 'manager', 1, 1)", (drive, manager))
-
-    return drive
-
-
 def folders(drive, parent):
     root = Path(directory, drive)
 
@@ -404,41 +364,6 @@ def stage_removal(path):
         g.after_commit.callback(retired.unlink)
 
 
-def rename(item, name):
-    if item["name"] == name:
-        return
-
-    get_db().execute("UPDATE entries SET name = ? WHERE id = ?", (name, item["id"]))
-
-    if item["ownerId"]:
-        old = folders(item["drive"], item["parent"]) / item["name"]
-        new = old.with_name(name)
-        old.rename(new)
-        g.undo.callback(new.rename, old)
-
-    touch(item["parent"])
-
-
-def remove(item):
-    db = get_db()
-
-    if item["ownerId"]:
-        stage_removal(folders(item["drive"], item["parent"]) / item["name"])
-
-    files = db.execute(
-        """WITH RECURSIVE tree(id) AS (
-            SELECT ? UNION ALL SELECT e.id FROM entries e JOIN tree t ON e.parent = t.id
-        ) SELECT content FROM versions WHERE entry IN tree""",
-        (item["id"],),
-    )
-
-    for (content,) in files:
-        g.after_commit.callback((archive / content).unlink)
-
-    db.execute("DELETE FROM entries WHERE id = ?", (item["id"],))
-    touch(item["parent"])
-
-
 def membership_map(user):
     result = {}
 
@@ -473,16 +398,13 @@ def catalog(user):
     rows = get_db().execute(
         """WITH RECURSIVE rights AS (
                SELECT s.entry, max(r.priority) AS priority, max(s.share) AS share,
-                      max(s.origin = s.entry) AS direct,
-                      json_group_array(json_array(s.role, s.share, s.origin, o.name)
-                                       ORDER BY s.origin IS NOT NULL, s.origin = s.entry) AS sources
+                      max(s.origin = s.entry) AS direct
                FROM access_sources s
                JOIN roles r ON r.name = s.role
-               LEFT JOIN entries o ON o.id = s.origin
                WHERE s.user = :user GROUP BY s.entry
            ), visible AS (
                SELECT e.*, v.size, t.path, r.name AS role, r.can_edit,
-                      p.share, p.direct, p.sources,
+                      p.share, p.direct,
                       EXISTS (SELECT 1 FROM item_grants i WHERE i.entry = e.id) AS shared
                FROM entries e
                JOIN entry_tree t ON t.id = e.id
@@ -508,22 +430,6 @@ def catalog(user):
     for row in rows:
         entry = row["id"]
         drive = drives[row["drive"]]
-        sources = []
-
-        for role, share, origin, name in json.loads(row["sources"]):
-            if not origin:
-                label = (
-                    "Ownership" if drive["personal"] else f"Member of {drive['name']}"
-                )
-            elif origin == entry:
-                label = "Shared directly"
-            else:
-                label = f"Inherited from {name}"
-
-            sources.append(
-                f"{label} · {role.title()}" + (" · Can share" if share else "")
-            )
-
         visible[entry] = {
             "id": entry,
             "name": row["name"],
@@ -537,7 +443,6 @@ def catalog(user):
             "size": row["size"],
             "mime": file_mime(row["name"]) if row["kind"] == "file" else None,
             "role": row["role"],
-            "sources": sources,
             "path": row["path"] if drive["personal"] else None,
             "sharedWithMe": bool(row["direct"]),
             "shared": bool(row["shared"]),
@@ -576,32 +481,23 @@ def open_workspace():
     if request.is_json:
         request.get_json(silent=True)
 
-    elif request.mimetype == "multipart/form-data":
-        request.get_data(parse_form_data=True)
-
     lock.acquire()
-    g.undo = ExitStack()
-    g.after_commit = ExitStack()
+    g.workspace_open = True
 
 
 @app.after_request
 def finish_workspace(response):
-    if "undo" in g and response.status_code < 400:
+    if g.get("workspace_open") and response.status_code < 400:
         g.db.commit()
-
-        g.undo.pop_all()
-        g.after_commit.close()
 
     return response
 
 
 @app.teardown_request
 def close_workspace(error):
-    if "undo" in g:
+    if g.pop("workspace_open", False):
         try:
             g.db.rollback()
-
-            g.pop("undo").close()
         finally:
             lock.release()
 
@@ -699,281 +595,8 @@ def require_entry(entry, permission=None, kind=None):
     return item
 
 
-def destination(data):
-    parent = data.get("parent")
-    drive = data.get("drive")
-
-    if parent not in (None, ""):
-        folder = require_entry(parent, "canEdit", "folder")
-
-        if drive is not None and drive != folder["drive"]:
-            abort(400, "Choose a folder in this drive.")
-
-        return folder["drive"], parent
-
-    if drive is None:
-        drive = personal_drive(g.user)
-
-    if not isinstance(drive, str) or not membership_map(g.user).get(drive, {}).get(
-        "canEdit"
-    ):
-        abort(403, "Choose a drive you can edit.")
-
-    return drive, None
-
-
 @app.get("/api/entries")
 def list_entries():
-    return snapshot()
-
-
-@app.post("/api/folders")
-def create_folder():
-    data = json_body()
-    drive, parent = destination(data)
-    add_entry(drive, parent, validate_name(data.get("name")), "folder")
-
-    return snapshot(), 201
-
-
-@app.post("/api/upload")
-def upload():
-    drive, parent = destination(request.form)
-    uploads = request.files.getlist("files")
-
-    if not uploads:
-        abort(400, "Choose at least one file.")
-
-    for file in uploads:
-        entry = add_entry(drive, parent, validate_name(file.filename), "file")
-        add_version(entry, g.user, file)
-
-    return snapshot(), 201
-
-
-@app.patch("/api/entries")
-def rename_entry():
-    data = json_body()
-    item = require_entry(data.get("id"), "canEdit")
-    rename(item, validate_name(data.get("name")))
-
-    return snapshot()
-
-
-@app.delete("/api/entries")
-def delete_entry():
-    remove(require_entry(json_body().get("id"), "canDelete"))
-
-    return snapshot()
-
-
-@app.post("/api/drives")
-def create_drive():
-    new_drive(validate_name(json_body().get("name")), g.user)
-
-    return snapshot(), 201
-
-
-def require_manager(drive):
-    if not membership_map(g.user).get(drive, {}).get("canManage"):
-        abort(403, "Only managers can change this drive.")
-
-
-@app.patch("/api/drives/<drive>")
-def rename_drive(drive):
-    require_manager(drive)
-    get_db().execute(
-        "UPDATE drives SET name = ? WHERE id = ?",
-        (validate_name(json_body().get("name")), drive),
-    )
-
-    return snapshot()
-
-
-def person(data):
-    user = data.get("user")
-
-    if not isinstance(user, str) or user == g.user or not account(user):
-        abort(400, "Choose another person.")
-
-    return user
-
-
-def role_options(item=None):
-    db = get_db()
-
-    if item is None:
-        rows = db.execute("SELECT name FROM roles WHERE member_role ORDER BY priority")
-    else:
-        rows = db.execute(
-            "SELECT name FROM roles WHERE item_role AND (NOT can_edit OR ?) ORDER BY priority",
-            (item["canEdit"],),
-        )
-
-    return [row["name"] for row in rows]
-
-
-def permission_setting(data, name):
-    if not isinstance(data.get(name), bool):
-        abort(400, "Choose a permission setting.")
-
-    return data[name]
-
-
-@app.route("/api/drives/<drive>/members", methods=["GET", "POST", "DELETE"])
-def members(drive):
-    db = get_db()
-    require_manager(drive)
-
-    if request.method in {"GET", "HEAD"}:
-        return jsonify(
-            roles=role_options(),
-            members=[
-                {
-                    "user": row["user"],
-                    "role": row["role"],
-                    "canShare": bool(row["share"]),
-                    "canReadConfidential": bool(row["confidential"]),
-                }
-                for row in db.execute("SELECT * FROM members WHERE drive = ?", (drive,))
-            ],
-        )
-
-    data = json_body()
-    user = person(data)
-
-    if request.method == "DELETE":
-        db.execute("DELETE FROM members WHERE drive = ? AND user = ?", (drive, user))
-    else:
-        role = data.get("role")
-
-        if role not in role_options():
-            abort(400, "Choose a member role.")
-
-        db.execute(
-            "INSERT OR REPLACE INTO members VALUES (?, ?, ?, ?, ?)",
-            (
-                drive,
-                user,
-                role,
-                permission_setting(data, "canShare"),
-                permission_setting(data, "canReadConfidential"),
-            ),
-        )
-
-    return snapshot()
-
-
-def can_manage_grant(item, grant):
-    return (
-        item["canShare"]
-        and grant["user"] != g.user
-        and (
-            item["canRestrict"]
-            or grant["grantor"] == g.user
-            and grant["role"] in role_options(item)
-        )
-    )
-
-
-def share_recipients(item):
-    if not item["canShare"]:
-        return []
-
-    if item["confidential"]:
-        return [
-            user
-            for (user,) in get_db().execute(
-                "SELECT user FROM members WHERE drive = ? AND confidential AND user != ?",
-                (item["drive"], g.user),
-            )
-        ]
-
-    return [
-        user
-        for (user,) in get_db().execute(
-            "SELECT id FROM people WHERE id != ? AND id IS NOT ?",
-            (g.user, item["ownerId"]),
-        )
-    ]
-
-
-@app.route("/api/entries/<entry>/access", methods=["GET", "POST", "PATCH", "DELETE"])
-def access(entry):
-    db = get_db()
-    item = require_entry(entry)
-
-    if not (item["canShare"] or item["canRestrict"] or item["canConfidential"]):
-        abort(403, "You can’t manage access to this item.")
-
-    if request.method in {"GET", "HEAD"}:
-        return jsonify(
-            ownerId=item["ownerId"],
-            restricted=item["restricted"],
-            confidential=item["confidential"],
-            roles=role_options(item),
-            recipients=share_recipients(item),
-            grants=[
-                {
-                    "user": row["user"],
-                    "role": row["role"],
-                    "canShare": bool(row["share"]),
-                    "editable": can_manage_grant(item, row),
-                }
-                for row in db.execute("SELECT * FROM grants WHERE entry = ?", (entry,))
-            ],
-        )
-
-    data = json_body()
-
-    if request.method == "PATCH":
-        if data.keys() == {"restricted"} and item["canRestrict"]:
-            db.execute(
-                "UPDATE entries SET restricted = ? WHERE id = ?",
-                (permission_setting(data, "restricted"), entry),
-            )
-        elif data.keys() == {"confidential"} and item["canConfidential"]:
-            db.execute(
-                "UPDATE entries SET confidential = ? WHERE id = ?",
-                (permission_setting(data, "confidential"), entry),
-            )
-        else:
-            abort(403, "You can’t change this setting.")
-
-        return snapshot()
-
-    user = person(data)
-    existing = db.execute(
-        "SELECT * FROM grants WHERE entry = ? AND user = ?", (entry, user)
-    ).fetchone()
-
-    if (
-        user == item["ownerId"]
-        or not item["canShare"]
-        or existing
-        and not can_manage_grant(item, existing)
-    ):
-        abort(403, "You can’t change this person’s access.")
-
-    if request.method == "DELETE":
-        db.execute("DELETE FROM grants WHERE entry = ? AND user = ?", (entry, user))
-    else:
-        role = data.get("role")
-
-        if role not in role_options(item):
-            abort(403, "Choose a role you can grant.")
-
-        if user not in share_recipients(item):
-            abort(
-                403,
-                "Only members who can read confidential files can receive this file.",
-            )
-
-        db.execute(
-            "INSERT OR REPLACE INTO grants VALUES (?, ?, ?, ?, ?)",
-            (entry, user, role, permission_setting(data, "canShare"), g.user),
-        )
-
     return snapshot()
 
 
@@ -1015,19 +638,6 @@ def history(entry):
             )
         ]
     )
-
-
-@app.post("/api/entries/<entry>/versions")
-def upload_version(entry):
-    require_entry(entry, "canEdit", "file")
-    file = request.files.get("file")
-
-    if not file:
-        abort(400, "Choose a file to upload.")
-
-    add_version(entry, g.user, file)
-
-    return snapshot(), 201
 
 
 def attachment(content, name):

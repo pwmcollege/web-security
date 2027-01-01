@@ -1,1 +1,1 @@
-../../header-based-authorization/static/app.js
+../../direct-object-reference/static/app.js

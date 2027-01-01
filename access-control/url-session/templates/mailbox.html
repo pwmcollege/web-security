@@ -1,7 +1,14 @@
 <!DOCTYPE html>
-<title>Mail</title>
-<h1>Mail for {{ username }}</h1>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inbox</title>
+<h1>Inbox</h1>
+<p>Signed in as <strong>{{ username }}</strong></p>
 {% for sender, subject, body in messages %}
-    <h2>{{ sender }}: {{ subject }}</h2>
-    <pre>{{ body }}</pre>
+    <article>
+        <h2>{{ subject }}</h2>
+        <p>From {{ sender }}</p>
+        <p>{{ body.splitlines() | join("<br>" | safe) }}</p>
+    </article>
 {% endfor %}

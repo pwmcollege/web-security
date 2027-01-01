@@ -1,1 +1,0 @@
-../../../file-handling/path-traversal/static/history.js

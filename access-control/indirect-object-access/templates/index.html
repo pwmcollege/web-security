@@ -1,1 +1,19 @@
-../../direct-object-reference/templates/index.html
+{% extends "mailbox.html" %}
+{% block actions %}
+    {% if folder == "inbox" %}
+        <button popovertarget="forward-{{ email.rowid }}">Forward</button>
+        <form popover
+              id="forward-{{ email.rowid }}"
+              action="./api/mail/{{ email.rowid }}/forward"
+              method="post">
+            <label for="to-{{ email.rowid }}">Forward to</label>
+            <br>
+            <input id="to-{{ email.rowid }}" name="to" size="14" required autofocus>
+            <p role="alert"></p>
+            <button>Send</button>
+            <button type="button"
+                    popovertarget="forward-{{ email.rowid }}"
+                    popovertargetaction="hide">Close</button>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -1,1 +1,48 @@
-../../direct-object-reference/templates/index.html
+{% extends "mailbox.html" %}
+{% block tools %}
+    <button popovertarget="compose-form">Send a file</button>
+    <form popover
+          id="compose-form"
+          method="post"
+          action="./api/mail"
+          enctype="multipart/form-data">
+        <label for="to">To</label>
+        <br>
+        <input id="to" name="to" size="14" required autofocus>
+        <p>
+            <input type="file" id="files" name="files" required hidden>
+            <button type="button" id="choose">Choose file</button>
+            <output for="files"></output>
+        </p>
+        <p role="alert"></p>
+        <button type="submit" disabled>Send</button>
+        <button type="button" popovertarget="compose-form" popovertargetaction="hide">Close</button>
+    </form>
+    <script>
+        function showFilename(element, name) {
+            element.replaceChildren();
+            for (const part of name.match(/[^_.-]{1,8}[_.-]?|[_.-]/gu) ?? []) {
+                element.append(part, document.createElement("wbr"));
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            for (const link of document.querySelectorAll("a[data-attachment]")) {
+                showFilename(link, link.download);
+            }
+        });
+
+        const form = document.querySelector("#compose-form");
+        const picker = form.querySelector("#files");
+
+        form.querySelector("#choose").onclick = () => picker.click();
+        picker.onchange = () => {
+            showFilename(form.querySelector("output"), picker.files[0]?.name ?? "");
+            form.querySelector("[type=submit]").disabled = !picker.files.length;
+        };
+
+        form.addEventListener("formdata", event => {
+            event.formData.append("file_keys", crypto.randomUUID());
+        });
+    </script>
+{% endblock %}

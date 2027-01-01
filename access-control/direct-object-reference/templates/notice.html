@@ -1,2 +1,11 @@
-{% from "layout.html" import icon %}
-{% include "mailbox.html" %}
+{% extends "layout.html" %}
+{% block title %}{{ folders.inbox[0].subject }}{% endblock %}
+{% block content %}
+    {% for email in folders.inbox %}
+        <article data-message="{{ email.rowid }}">
+            <p>From {{ email.sender_addr }}</p>
+            <p data-body>{{ email.body.splitlines() | join("<br>" | safe) }}</p>
+        </article>
+    {% endfor %}
+    <a href="../../">Back to inbox</a>
+{% endblock %}

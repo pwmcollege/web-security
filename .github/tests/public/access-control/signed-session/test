@@ -39,8 +39,11 @@ mailbox = session.get(base + "mail", timeout=10)
 if mailbox.status_code != 200:
     sys.exit(f"mailbox: expected 200, got {mailbox.status_code}")
 
-if "Mail for hacker" not in mailbox.text:
-    sys.exit("mailbox: the heading for hacker is missing")
+if (
+    "<h1>Inbox</h1>" not in mailbox.text
+    or "<strong>hacker</strong>" not in mailbox.text
+):
+    sys.exit("mailbox: expected the inbox and signed-in username")
 
 wrong = session.post(
     base + "api/auth/login",

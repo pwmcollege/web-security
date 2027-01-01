@@ -1,10 +1,28 @@
 <!DOCTYPE html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mail</title>
 <h1>Mail</h1>
 <form method="post" action="./api/auth/login">
-    <label for="username">Username</label>
-    <input id="username" name="username">
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password">
+    <p>
+        <label for="username">Username</label>
+        <br>
+        <input id="username"
+               name="username"
+               size="14"
+               autocomplete="username"
+               required>
+    </p>
+    <p>
+        <label for="password">Password</label>
+        <br>
+        <input id="password"
+               name="password"
+               size="14"
+               type="password"
+               autocomplete="current-password"
+               required>
+    </p>
     <button>Log in</button>
 </form>

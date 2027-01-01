@@ -1,1 +1,1 @@
-../../../file-handling/path-traversal/static/app.js
+../../function-level-authorization/static/app.js

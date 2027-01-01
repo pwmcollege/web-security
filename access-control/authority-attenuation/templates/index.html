@@ -1,1 +1,47 @@
-../../../file-handling/path-traversal/templates/index.html
+{% extends "layout.html" %}
+{% block title %}Files{% endblock %}
+{% block account %}{{ me.username }}{% endblock %}
+{% block content %}
+    <div id="entries"></div>
+    <template id="entry">
+        <section>
+            <h2></h2>
+            <p></p>
+            <ul>
+            </ul>
+        </section>
+    </template>
+    <template id="version-row">
+        <li><a>Download</a></li>
+    </template>
+    <template id="access">
+        <div>
+            <button>Edit access</button>
+            <form popover>
+                <label>
+                    Person
+                    <select name="user" required autofocus></select>
+                </label>
+                <p>
+                    <label>
+                        Role
+                        <select name="role" required></select>
+                    </label>
+                </p>
+                <div>
+                    <label>
+                        <input type="checkbox" name="canShare">
+                        Can share
+                    </label>
+                </div>
+                <label>
+                    <input type="checkbox" name="canReadConfidential">
+                    Can read confidential files
+                </label>
+                <p role="alert"></p>
+                <button>Save access</button>
+                <button type="button" popovertargetaction="hide">Close</button>
+            </form>
+        </div>
+    </template>
+{% endblock %}

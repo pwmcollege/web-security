@@ -1,1 +1,1 @@
-../../../file-handling/path-traversal/static/app.js
+../../authority-attenuation/static/app.js

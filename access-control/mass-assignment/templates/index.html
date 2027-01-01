@@ -1,1 +1,13 @@
-../../direct-object-reference/templates/index.html
+{% extends "mailbox.html" %}
+{% block actions %}
+    {% if folder in ("inbox", "archive") %}
+        <form action="./api/mail/{{ email.rowid }}"
+              method="post"
+              data-method="PATCH">
+            <input type="hidden"
+                   name="folder"
+                   value="{{ 'archive' if folder == 'inbox' else 'inbox' }}">
+            <button>{{ "Archive" if folder == "inbox" else "Move to inbox" }}</button>
+        </form>
+    {% endif %}
+{% endblock %}
