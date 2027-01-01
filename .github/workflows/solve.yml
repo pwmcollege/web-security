@@ -1,23 +1,41 @@
-name: Solve Challenges
+name: Test challenges
 
 on:
   pull_request:
 
   push:
-    branches-ignore:
-      - main
+    branches-ignore: [main]
 
   workflow_dispatch:
     inputs:
       mode:
         type: choice
-        options:
-          - auto
-          - all
+        options: [auto, all]
         default: auto
 
+      base-ref:
+        description: Comparison ref
+        type: string
+        default: HEAD~1
+
+      only:
+        description: Challenge IDs
+        type: string
+
+      target-jobs:
+        description: Target job count
+        type: number
+
+      max-parallel:
+        description: Concurrent jobs
+        type: number
+
+      workers:
+        description: Workers per runner
+        type: number
+
 concurrency:
-  group: solve-${{ github.ref }}
+  group: solve-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -25,13 +43,22 @@ permissions:
 
 jobs:
   solve:
+    name: Test dojo
     uses: pwmcollege/dojo-ci/.github/workflows/solve.yml@v1
 
     with:
-      dojo-ci-ref: v1
       tests-dir: .github/tests
-      test-timeout: "1800"
       mode: ${{ inputs.mode || 'auto' }}
+      base-ref: ${{ inputs.base-ref || '' }}
+      only: ${{ inputs.only || '' }}
+
+      target-jobs: ${{ fromJSON(inputs.target-jobs || '0') }}
+      max-parallel: ${{ fromJSON(inputs.max-parallel || '0') }}
+      workers: ${{ fromJSON(inputs.workers || '0') }}
+
+      test-timeout: "1800"
+      timeout-minutes: 0
+      disk-cleanup: auto
 
     secrets:
       git-crypt-key: ${{ secrets.GIT_CRYPT_KEY }}

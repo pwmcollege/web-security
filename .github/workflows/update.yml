@@ -1,9 +1,8 @@
-name: Update Dojo
+name: Update dojo
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
 
 permissions:
   contents: read
@@ -13,7 +12,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: pwncollege/dojo-update@v1
+      - name: Update dojo
+        uses: pwncollege/dojo-update@v1
         with:
-          dojo: "web-security~f98637a0"
+          dojo: web-security~f98637a0
           update_code: ${{ secrets.UPDATE_CODE }}
