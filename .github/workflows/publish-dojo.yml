@@ -1,0 +1,52 @@
+name: Publish dojo
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: dojo-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: dojo
+          submodules: true
+
+      - uses: actions/checkout@v7
+        with:
+          repository: pwncollege/pwncollege
+          ref: main
+          path: publisher
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install publishing tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends erofs-utils skopeo zstd
+          npm ci --ignore-scripts --prefix publisher/site
+
+      - name: Prepare publisher theme assets
+        run: npm run prepare:theme --prefix publisher/site
+
+      - name: Publish dojo
+        working-directory: publisher/site
+        env:
+          DOJO_UUID: ${{ secrets.DOJO_UUID }}
+        run: |
+          npm run dojo:publish -- \
+            --url "https://pwn.college/dojo/$DOJO_UUID" \
+            --directory "$GITHUB_WORKSPACE/dojo"

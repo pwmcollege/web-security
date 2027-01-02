@@ -1,15 +1,11 @@
 name: Cross-site Scripting
 privileged: true
 interfaces:
-  - name: Terminal
-    port: 7681
-  - name: Code
-    port: 8080
-  - name: Desktop
-    port: 6080
+  - service: terminal
+  - service: code
+  - service: desktop
   - name: Challenge
     port: 80
-  - name: SSH
 resources:
   - type: header
     content: Reflected XSS

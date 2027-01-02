@@ -7,6 +7,42 @@ specific change. This includes firewall rules, addresses, routing, IPv6,
 namespace configuration, and network-related initialization. If a requirement
 below calls for an unrequested network change, report it and ask first.
 
+## Publishing
+
+Link the repository and branch in the dojo's **Publishing** settings. Set
+the GitHub Actions repository secret `DOJO_UUID` to the UUID from the dojo
+URL. [The workflow](.github/workflows/publish-dojo.yml) builds the URL from
+`secrets.DOJO_UUID`. Set visibility on the site. The loader ignores the top-level
+`type` field in `dojo.yml`.
+
+Pushes to `main` and manual runs on that branch publish the dojo. GitHub
+Actions uses `contents: read` for checkout and `id-token: write` to request a
+short-lived OIDC token for the site origin. No `UPDATE_CODE` secret is needed.
+The site checks the repository, branch and event, then records the GitHub
+repository and owner IDs on first publication.
+
+The workflow temporarily checks out [the publisher] beside the dojo and runs
+`npm run prepare:theme` in its `site` directory. The CLI imports the generated
+`.generated/assets.json`. Switch back to the [upstream action] once it works
+from a clean checkout without this extra step.
+
+For a local build, use the same Linux tools, Node.js version and preparation
+steps as the workflow. From the publisher's `site` directory, supply the dojo
+UUID, the absolute path to the dojo checkout and a temporary output directory
+outside both repositories.
+
+```sh
+npm run dojo:publish -- --dojo "$DOJO_UUID" --directory "$DOJO_DIR" --output "$OUTPUT_DIR"
+```
+
+This writes `dojo.json` and the compressed EROFS challenge image locally.
+Passing `--url` instead of `--dojo` initiates a publication even with
+`--output`. The publisher resolves image tags to digests and follows symlinks
+within the repository. It does not run challenge code. Verify hosting separately.
+
+[the publisher]: https://github.com/pwncollege/pwncollege/blob/main/docs/challenge.md
+[upstream action]: https://github.com/pwncollege/pwncollege/blob/main/action.yml
+
 ## Verify deployment
 
 Use `pwmcollege/challenge-web` on `linux/amd64`; omit `:latest` by default.
@@ -43,44 +79,44 @@ packages to the [image source] rather than workarounds in `.init`.
 
 ## YAML precedence and interfaces
 
-In `pwncollege/dojo`, `shadow` applies `dojo.yml`, then `module.yml`, then the
-challenge entry or `challenge.yml`. A more specific key **replaces**, never
-merges. At each level `setdefault_subyaml` fills only missing keys: inline
-parent-entry keys win over the corresponding sub-YAML.
+Settings such as `image` and `interfaces` pass from dojo to module to challenge.
+The most specific value wins. Fields in an inline module or challenge entry
+take precedence over the corresponding `module.yml` or `challenge.yml`.
 
-Omit `interfaces` unless exposing a custom port (e.g., `Challenge` on `80`, or
-an auxiliary `81`). When defining it, include every default alongside custom
-entries; this key replaces the whole list:
+Omit `interfaces` for the default Terminal, Code and Desktop tabs. An explicit
+list replaces the entire inherited list. The first tab opens by default.
+Keep all three built-in services when adding an application tab.
 
 ```yaml
 interfaces:
-  - name: Terminal
-    port: 7681
-  - name: Code
-    port: 8080
-  - name: Desktop
-    port: 6080
-  - name: SSH
+  - name: Challenge
+    port: 80
+  - service: terminal
+  - service: code
+  - service: desktop
 ```
+
+Each [interface] needs exactly one unique `service` or `port`. SSH uses a
+separate gateway. For an auxiliary app, add a named `port: 81` entry to the
+challenge's full list. The challenge starts raw port listeners itself.
+Only custom named services need TOML in `/run/challenge/services/`.
+
+[interface]: https://github.com/pwncollege/pwncollege/blob/main/docs/interfaces.md
 
 ## Runtime privileges
 
-- Default: `runc` (`privileged: false`). Omit the key unless overriding an
-  inherited `privileged: true` from `dojo.yml` or `module.yml`.
+- The [workspace daemon] runs every workspace in Kata. Guest root has
+  `SYS_ADMIN` and `NET_ADMIN`. The publisher still accepts `privileged` as
+  runtime metadata, but it no longer selects the runtime. `allow_privileged`
+  controls whether students can request a workspace with sudo. For local
+  Docker privileges, follow [Verify deployment](#verify-deployment).
 
-- `privileged: true` selects a Kata VM (`io.containerd.run.kata.v2`), mounts
-  `/etc/resolv.conf`, and grants `SYS_ADMIN` plus `NET_ADMIN` if
-  `workspace_net_admin` is enabled. Startup and runtime costs are substantial.
-  This is separate from `allow_privileged` / student Practice mode
-  (`dojo.mode: privileged`).
+- The guest runs `/run/challenge/init`, linking it to `/challenge/.init` if
+  the former is absent. It resolves the link and uses the image's `PATH`.
+  Start long-running processes in the background or as daemons so `.init`
+  can exit before interface readiness checks begin.
 
-- Ask before changing a challenge's deployment runtime to Kata. Require it for
-  XSS and XSS-adjacent challenges, or for `.init` or challenges that need
-  `ip addr`, `ip route`, `iptables` port/UID filtering, or elevated
-  kernel/interface capabilities. Otherwise recommend `runc` with all services,
-  including the CDN, active. For local testing, follow the Kata exception above.
-
-- All containers set `net.ipv4.ip_unprivileged_port_start=1024`. Binding ports
+- Hosted workspaces set `net.ipv4.ip_unprivileged_port_start=1024`. Binding ports
   below 1024 (`80`, `81`, `443`) needs root (e.g., nginx started by `.init`)
   or `exec-suid`, independent of the runtime.
 
@@ -89,6 +125,8 @@ interfaces:
   bind `80`, `81`, and `443` and port-binding checks report the wrong result.
   Set it to `1024` in the container before verifying privileged-port or
   cookie-isolation behavior.
+
+[workspace daemon]: https://github.com/pwncollege/pwncollege/blob/main/workspace/platform/daemon/README.md
 
 ## XSS cookie isolation
 
@@ -112,15 +150,15 @@ stop a student in the same namespace from binding another unprivileged port on
 that address. The firewall blocks delivery to that listener even if binding
 succeeds; it does not prevent requests to the intended service.
 
-## CDN without Kata
+## Loopback CDN
 
 After `/etc/hosts` setup, `.init` normally starts `/opt/cdn/server &`.
 Only `CDN_HOST=cdn.internal` and `CDN_PORT=443` together (the defaults) enable
 TLS with `internal.cert.pem` and `internal.key.pem`; otherwise the CDN serves
 HTTP. If `/challenge/.cdn_enforce_host` exists, `Host` must match `CDN_HOST`.
 
-Neither CDN pattern alone needs `ip`, `iptables`, or Kata. This does not replace
-XSS cookie isolation:
+Both patterns work without `ip` or `iptables` for the CDN itself. XSS cookie
+isolation still applies.
 
 - **HTTP loopback:** Choose a high port (example: `CDN_HOST=127.0.0.1` and
   `CDN_PORT=8081`). Omit the host enforcement file or pass the matching `Host`.
@@ -137,13 +175,18 @@ XSS cookie isolation:
 Every nginx configuration must include
 `error_log /var/log/nginx/error.log notice;`.
 
-For `GET /workspace/<container_id>:<target_host>/<sig>/<port>/<path>`, the
-proxy strips the prefix through the port, sets `Host: $host` to the external
-domain, and forwards the path and query:
+For a raw port, the browser normally uses a workspace hostname containing
+`<uuid>--<port>`. The gateway maps requests to the guest's `/proxy/<port>/`
+route. The browser also supports this path directly for workspace URLs
+without a UUID in the hostname. Named services use `/service/<name>/`.
 
-```nginx
-proxy_pass http://$container_id:$port/$path$is_args$args;
-```
+After initialization, the guest waits up to 30 seconds for a TCP connection
+to `127.0.0.1:<port>`. The [raw port proxy] forwards plain HTTP to that
+address, strips the proxy prefix and keeps the query string. Expect the
+loopback target in `Host`. The guest can inject a browser bridge into HTML
+responses, so check the hosted UI as well as direct requests.
+
+[raw port proxy]: https://github.com/pwncollege/pwncollege/blob/main/workspace/runtime/agent/internal/workspace/proxy.go
 
 Preserve these behaviors in `nginx.conf`, templates, and JS:
 
@@ -155,7 +198,7 @@ Preserve these behaviors in `nginx.conf`, templates, and JS:
   host.
 
 - **Relative URLs:** Use `./static/`, `./assets/`, `./api/`, `../../login`.
-  Root-absolute `/static/`, `/api/`, and `/fonts/` escape the workspace (`404`).
+  Root-absolute `/static/`, `/api/`, and `/fonts/` can escape the proxy prefix.
 
 - **CDN assets:** External browsers cannot resolve `cdn.internal`. Fall back to
   `./assets/` off-host. For the TLS CDN, proxy `/assets/` to

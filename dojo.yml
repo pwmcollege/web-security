@@ -1,6 +1,5 @@
 id: web-security
 name: Web Security
-type: public
 award:
   emoji: 🕸️
 image: pwmcollege/challenge-web:latest

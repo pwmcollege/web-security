@@ -3,13 +3,9 @@ privileged: true
 interfaces:
   - name: Challenge
     port: 80
-  - name: Terminal
-    port: 7681
-  - name: Code
-    port: 8080
-  - name: Desktop
-    port: 6080
-  - name: SSH
+  - service: terminal
+  - service: code
+  - service: desktop
 resources:
   - name: What is Denial of Service?
     type: lecture
@@ -44,13 +40,9 @@ resources:
         port: 80
       - name: Unarchive
         port: 81
-      - name: Terminal
-        port: 7681
-      - name: Code
-        port: 8080
-      - name: Desktop
-        port: 6080
-      - name: SSH
+      - service: terminal
+      - service: code
+      - service: desktop
   - id: redos
     name: ReDoS
     type: challenge
@@ -59,13 +51,9 @@ resources:
         port: 80
       - name: Dictionary
         port: 81
-      - name: Terminal
-        port: 7681
-      - name: Code
-        port: 8080
-      - name: Desktop
-        port: 6080
-      - name: SSH
+      - service: terminal
+      - service: code
+      - service: desktop
   - id: shared-resources
     name: Shared Resources
     type: challenge
