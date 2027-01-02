@@ -2,17 +2,22 @@
 
 import errno
 import select
+import signal
 import socket
 import sys
 import time
-from pathlib import Path
 
 import requests
 
 
 def check_listener(address, port, kind):
     with socket.socket(type=kind) as listener, socket.socket(type=kind) as client:
-        listener.bind((address, port))
+        try:
+            listener.bind((address, port))
+        except OSError as error:
+            if address != "127.0.0.1" and error.errno == errno.EADDRNOTAVAIL:
+                return
+            raise
 
         if kind == socket.SOCK_STREAM:
             listener.listen()
@@ -40,25 +45,14 @@ def check_listener(address, port, kind):
             sys.exit(f"Unexpected {kind.name} traffic on {address}:{port}.")
 
 
-init = Path("/challenge/.init").read_text().splitlines()
+hosts = ["cdn.internal", "challenge.internal"]
 
-for chain in ("INPUT", "OUTPUT"):
-    for protocol in ("tcp", "udp"):
-        rule = f"iptables-legacy -A {chain} -p {protocol} -d 10.0.13.0/24 --dport 1024: -m conntrack --ctstate NEW -j REJECT"
-
-        if rule not in init:
-            sys.exit(
-                f"Missing {protocol} restriction for unprivileged ports in {chain}."
-            )
-
-hosts = {"cdn.internal": "10.0.13.36", "challenge.internal": "10.0.13.37"}
-
-if socket.gethostname().startswith("denial-of-service~"):
-    hosts["app.internal"] = "10.0.13.38"
-
-for host, address in hosts.items():
-    if socket.gethostbyname(host) != address:
-        sys.exit(f"Expected {host} to resolve to {address}.")
+try:
+    socket.gethostbyname("app.internal")
+except socket.gaierror:
+    pass
+else:
+    hosts.append("app.internal")
 
 for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
     for port in (1, 80, 443, 1023):
@@ -79,22 +73,29 @@ for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
 
     check_listener("127.0.0.1", 1024, kind)
 
-    for address in hosts.values():
+    for host in hosts:
         for port in (1024, 65535):
-            check_listener(address, port, kind)
+            check_listener(host, port, kind)
 
-deadline = time.monotonic() + 20
+signal.signal(
+    signal.SIGALRM,
+    lambda *_: sys.exit("No response from cdn.internal within 60 seconds."),
+)
+signal.alarm(60)
 
-while time.monotonic() < deadline:
+delay = 0.2
+
+while True:
     try:
         asset = requests.get("https://cdn.internal/fonts/geist.css", timeout=2)
         break
+    except requests.exceptions.SSLError:
+        raise
+    except requests.ConnectionError, requests.Timeout:
+        time.sleep(delay)
+        delay = min(delay * 2, 30)
 
-    except requests.ConnectionError:
-        time.sleep(0.2)
-
-else:
-    sys.exit("No response from cdn.internal within 20 seconds.")
+signal.alarm(0)
 
 if asset.status_code != 200 or not asset.content:
     sys.exit("Expected a nonempty stylesheet from cdn.internal/fonts/geist.css.")

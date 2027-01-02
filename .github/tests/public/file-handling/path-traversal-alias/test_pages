@@ -1,12 +1,32 @@
 #!/usr/bin/env python3
 
+import signal
 import sys
+import time
 
 import requests
 
 base = "https://challenge.internal/"
 
-health = requests.get(base + "health", timeout=10)
+signal.signal(
+    signal.SIGALRM,
+    lambda *_: sys.exit("No response from challenge.internal within 60 seconds."),
+)
+signal.alarm(60)
+
+delay = 0.2
+
+while True:
+    try:
+        health = requests.get(base + "health", timeout=10)
+        break
+    except requests.exceptions.SSLError:
+        raise
+    except requests.ConnectionError, requests.Timeout:
+        time.sleep(delay)
+        delay = min(delay * 2, 30)
+
+signal.alarm(0)
 
 if health.status_code != 200 or health.text.strip() != "OK":
     sys.exit(f"Health returned HTTP {health.status_code}, expected 200 OK.")

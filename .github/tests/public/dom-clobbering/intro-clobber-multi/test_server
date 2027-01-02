@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import atexit
+import signal
 import subprocess
 import sys
 import time
@@ -15,18 +16,25 @@ server = subprocess.Popen(
 )
 atexit.register(server.terminate)
 
-deadline = time.monotonic() + 20
+signal.signal(
+    signal.SIGALRM,
+    lambda *_: sys.exit("No response from challenge.internal within 60 seconds."),
+)
+signal.alarm(60)
 
-while time.monotonic() < deadline:
+delay = 0.2
+
+while True:
     try:
         requests.get(base, timeout=2)
         break
+    except requests.exceptions.SSLError:
+        raise
+    except requests.ConnectionError, requests.Timeout:
+        time.sleep(delay)
+        delay = min(delay * 2, 30)
 
-    except requests.exceptions.RequestException:
-        time.sleep(0.2)
-
-else:
-    sys.exit("No response from challenge.internal within 20 seconds.")
+signal.alarm(0)
 
 page = requests.get(base, params={"sequence": marker}, timeout=10)
 

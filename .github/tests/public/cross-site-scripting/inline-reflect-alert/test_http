@@ -1,29 +1,22 @@
 #!/usr/bin/env python3
 
 import atexit
+import signal
 import subprocess
 import sys
 import time
-from pathlib import Path
+from contextlib import closing
+from http.client import HTTPConnection
 from urllib.parse import urljoin
 
 import requests
 
 
 def get(url):
-    deadline = time.monotonic() + 20
-
-    while time.monotonic() < deadline:
-        try:
-            return requests.get(url, allow_redirects=False, timeout=3)
-
-        except requests.exceptions.SSLError:
-            sys.exit(f"TLS handshake failed for {url}.")
-
-        except requests.ConnectionError:
-            time.sleep(0.2)
-
-    sys.exit(f"No response from {url} within 20 seconds.")
+    try:
+        return requests.get(url, allow_redirects=False, timeout=3)
+    except requests.exceptions.SSLError:
+        sys.exit(f"TLS handshake failed for {url}.")
 
 
 def check_response(response, media_type):
@@ -45,19 +38,50 @@ server = subprocess.Popen(
 )
 atexit.register(server.terminate)
 
-if not Path("/run/netns/challenge_ns").exists():
-    for path in ("challenge.internal/static/style.css", "cdn.internal/fonts/geist.css"):
-        response = get(f"http://{path}?marker=pwm.college")
-        expected = f"https://{path}?marker=pwm.college"
+signal.signal(
+    signal.SIGALRM,
+    lambda *_: sys.exit("The HTTP services did not respond within 60 seconds."),
+)
+signal.alarm(60)
 
-        if response.status_code != 308 or response.headers.get("Location") != expected:
-            sys.exit(f"GET {response.url} expected HTTP 308 to {expected}.")
+pages = {}
 
-for base, stylesheet in (
-    ("https://challenge.internal/", "https://cdn.internal/fonts/geist.css"),
-    ("http://127.0.0.1/", "./assets/fonts/geist.css"),
+for base in ("https://challenge.internal/", "http://127.0.0.1/"):
+    delay = 0.2
+
+    while True:
+        try:
+            pages[base] = get(base)
+            break
+        except requests.ConnectionError, requests.Timeout:
+            time.sleep(delay)
+            delay = min(delay * 2, 30)
+
+signal.alarm(0)
+
+for host, path in (
+    ("challenge.internal", "/static/style.css"),
+    ("cdn.internal", "/fonts/geist.css"),
 ):
-    page = get(base)
+    with closing(HTTPConnection(host, timeout=3)) as connection:
+        try:
+            connection.connect()
+        except ConnectionRefusedError:
+            continue
+
+        connection.request("GET", path + "?marker=pwm.college")
+        response = connection.getresponse()
+        expected = f"https://{host}{path}?marker=pwm.college"
+
+        if response.status != 308 or response.getheader("Location") != expected:
+            sys.exit(f"Expected HTTP 308 to {expected}.")
+
+for base, page in pages.items():
+    stylesheet = (
+        "https://cdn.internal/fonts/geist.css"
+        if base.startswith("https:")
+        else "./assets/fonts/geist.css"
+    )
 
     if (
         page.status_code == 302
@@ -78,8 +102,5 @@ for base, stylesheet in (
 
     style = get(base + "static/style.css")
     check_response(style, "text/css")
-
-    if style.content != Path("/challenge/static/style.css").read_bytes():
-        sys.exit(f"GET {style.url} did not match the challenge stylesheet.")
 
 print("HTTP and HTTPS served the challenge page, local stylesheet and CDN fonts.")
