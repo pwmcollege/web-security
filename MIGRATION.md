@@ -1,59 +1,58 @@
 # Frontend migration
 
-The project is moving every challenge's frontend to the minimal standard in
-[DESIGN.md](DESIGN.md). This guide is for an agent converting an existing
-challenge, or building a new one next to older styled ones: it says what to
-strip, what to keep, and which modules to leave alone for now.
+Use [Frontend design](DESIGN.md) for new pages, even when nearby challenges
+still use styled templates. For existing pages, first decide whether the task
+includes a frontend conversion. A workspace, image or proxy migration alone
+leaves the page and its asset delivery intact.
 
-## Default: strip to minimal
+## Choose the scope
 
-When a challenge's lesson is server-side — authorization, injection logic,
-request or file handling, session and token handling — the page is scaffolding.
-Convert it to the [DESIGN.md](DESIGN.md) shape:
+Convert server-side lessons to minimal HTML by default when working on their
+frontends. This includes lessons about authorization, injection, request
+handling, files, sessions and tokens. The module exceptions below take
+precedence.
 
-- Remove the styling layer: CSS files and `<style>` blocks, theme tokens,
-  Tailwind and any CDN or committed UI asset, icon libraries, and web fonts.
-- Remove decorative markup and any feature the lesson never exercises: extra
-  pages, unused mail or drive features, filters, widgets, and the JavaScript
-  that only drove them.
-- Keep the backend in the challenge's own `server`; do not pull in shared app
-  machinery the lesson does not need.
+Defer conversions in these modules until a coordinated pass over the entire
+module. Keep their existing pages and assets in place. Avoid reviving a
+retired design system.
 
-## Keep the mechanic byte for byte
+- `cross-site-scripting`
+- `dom-clobbering`
+- `file-handling`
+- `server-side-exploitation`
+- `denial-of-service`
 
-Trimming is a refactor, not a rewrite. The solve must still pass unchanged in
-meaning. Preserve:
+Some lessons depend on the surrounding markup or on the interactions between
+pages. For a module conversion, start with the canonical copy and check all
+linked variants together. Preserve the differences described in each
+challenge's `DESCRIPTION.md`.
 
-- Routes and their methods, status codes, and redirects.
-- Session, cookie, and token handling, and any signing or secret.
-- The `data-*` hooks and element names a solve, victim, or test relies on.
-- Any exact byte a lesson turns on, such as a quote character, an unescaped
-  value, or a dropped attribute. When a challenge marks such a spot, for
-  example with a `djlint:off` fence, leave it.
+## Before editing
 
-Verify by running the solve locally before and after (see
-[WRITEUPS.md](WRITEUPS.md)), and check shared and linked files first (see
-[DEVELOPMENT.md](DEVELOPMENT.md)).
+Inspect [shared files and links](DEVELOPMENT.md) and identify every affected
+challenge. Check the [approval requirements](DEVELOPMENT.md#challenge-integrity)
+before testing. When the author explicitly requests and approves a local
+solve, run it before and after the conversion using [WRITEUPS.md](WRITEUPS.md).
 
-## Leave the UI-as-surface modules for later
+Record what the page must preserve.
 
-Some lessons live in the rendered page itself, where the markup around an
-injection point, a clobbering surface, or a realistic multi-page app is the
-thing being attacked. `cross-site-scripting` is the clearest case;
-`dom-clobbering`, `file-handling`, `server-side-exploitation`, and
-`denial-of-service` still ship styled surfaces too.
+- Keep routes, HTTP methods, status codes and redirects.
+- Preserve session, cookie and token handling, including signing and secrets.
+- Keep field names, element IDs and `data-*` hooks used by tests, victims or
+  solves.
+- Preserve every byte that affects the lesson, including specific quotes,
+  unescaped values and intentional omissions. Keep `djlint:off` fences
+  around sensitive markup.
 
-Do not minimize these one challenge at a time. When a module is converted, do
-it as one deliberate pass so its variants stay comparable, starting from the
-canonical copy and letting its linked challenges follow (see
-[DEVELOPMENT.md](DEVELOPMENT.md)), and preserving the per-challenge deltas each
-`DESCRIPTION.md` calls out. Until that pass, leave the existing pages as they
-are, and do not restyle them toward any retired design system either.
+## Convert and verify
 
-## For agents: default to less
+Remove the [styling layer](DESIGN.md#browser-defaults) from the pages in
+scope. Drop decorative markup, extra pages, unused mail or drive features,
+filters, widgets and their scripts only where the lesson has no use for
+them. Keep backend logic in the challenge's own `server`. Avoid introducing
+shared backend machinery for a frontend conversion.
 
-A plain page is the finished state, not a first draft. Do not add a stylesheet,
-a framework, an icon, a font, or JavaScript to make a challenge look polished,
-and do not reintroduce them while editing one. When you build or convert a
-challenge, match the minimal conventions in [DESIGN.md](DESIGN.md) rather than a
-remembered picture of a full web app.
+Run the [frontend checks](DESIGN.md#checks) for every affected challenge.
+Compare the result with the behavior recorded before editing. The same
+solution must still work without changes. Report any verification that
+remains outstanding.

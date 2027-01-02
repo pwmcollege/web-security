@@ -1,5 +1,4 @@
 name: Cross-site Scripting
-privileged: true
 interfaces:
   - service: terminal
   - service: code

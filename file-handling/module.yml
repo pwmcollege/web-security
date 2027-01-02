@@ -73,4 +73,3 @@ resources:
   - id: archive-slip-core
     name: Humpty Dumpty
     type: challenge
-    privileged: true

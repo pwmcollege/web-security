@@ -1,30 +1,35 @@
 # Repository instructions
 
-Read this file and **every guide below that applies to the task in full**
-before planning, editing, or running checks, including for reviews. Read once
-per working context, not once per message. An unchanged guide already present
-in full counts; a summary, filename, or another agent’s read does not.
+## Read before starting
 
-- [CODING.md](CODING.md): code, templates, guides, formatting, and lint.
-- [DESIGN.md](DESIGN.md): minimal frontend standard and checks.
-- [MIGRATION.md](MIGRATION.md): converting challenge frontends to the minimal standard.
-- [DESCRIPTIONS.md](DESCRIPTIONS.md): learner-facing descriptions and hints.
-- [DEVELOPMENT.md](DEVELOPMENT.md): challenge files, shared links, and `.init`.
-- [INFRASTRUCTURE.md](INFRASTRUCTURE.md): runtime, deployment, and routing.
-- [GIT.md](GIT.md): staging, signing, and push checks.
-- [WRITEUPS.md](WRITEUPS.md): solution writeup format and local solve verification.
+Read this file and every applicable guide **in full** before planning,
+editing or running checks. This includes reviews.
 
-On follow-ups, reuse the guides you still have. If the checkout or working
-files may have changed, compare working-file hashes or reread. After a handoff
-or context compaction, reload any guide whose full, current text is missing.
-If a required guide is unavailable, stop rather than guessing its rules.
+| Work | Guide |
+| --- | --- |
+| Code, templates, guides, formatting and lint | [CODING.md](CODING.md) |
+| Dojo layout, challenge files, shared links and `.init` | [DEVELOPMENT.md](DEVELOPMENT.md) |
+| Workspace settings, flags, local testing, routing and publishing | [INFRASTRUCTURE.md](INFRASTRUCTURE.md) |
+| New or updated frontend pages | [DESIGN.md](DESIGN.md) |
+| Converting an existing frontend | [MIGRATION.md](MIGRATION.md) |
+| Learner descriptions, introductions and hints | [DESCRIPTIONS.md](DESCRIPTIONS.md) |
+| Solution writeups and local solve verification | [WRITEUPS.md](WRITEUPS.md) |
+| Local artifacts, staging, signing and pushing | [GIT.md](GIT.md) |
+
+Read each guide once per working context. Reuse a complete, current copy on
+follow-ups. If the checkout or working files may have changed, compare hashes
+or reread the files. After a handoff or context compaction, reload any guide
+whose full current text is missing.
+
+A filename, summary or another agent's read cannot substitute for the guide.
+Stop if a required guide is unavailable.
 
 ## Apply the rules at the point of action
 
-- Before a change, identify its scope, shared consumers, and required approvals.
-  **Stop before an approval-gated action**, not after it.
-- Run the checks for the work actually done. Report observed results and any
-  blocked checks; reading a guide is not verification.
-- Keep each rule in its owning guide. Root Markdown describes reusable roles
-  and behavior, never an individual app as the reference or a path into its
-  implementation. Keep app-specific notes with the app.
+1. Identify the scope, shared consumers and required approvals before making
+   a change. Stop before any action that still needs approval.
+2. Run the checks for the work you did. Report observed results and any
+   blocked checks. Reading a guide alone does not verify the change.
+3. Keep each rule in its owning guide. Link to it from other guides. Root
+   Markdown describes reusable roles and behavior. Keep individual app
+   examples, implementation paths and notes with the app.

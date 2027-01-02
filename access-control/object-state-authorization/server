@@ -87,11 +87,7 @@ def initialize_database():
             WHERE draft IS NOT NULL;
     """)
 
-    flag = "pwn.college{fake_flag}"
-    flag_file = Path("/flag")
-
-    if os.geteuid() == 0 and flag_file.is_file():
-        flag = flag_file.read_text().strip()
+    flag = Path("/flag").read_text().strip()
 
     with db:
         create_account(db, "admin", secrets.token_hex(64))

@@ -1,5 +1,4 @@
 name: DOM Clobbering
-privileged: true
 resources:
   - name: Additional Resources
     type: markdown

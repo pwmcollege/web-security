@@ -196,11 +196,7 @@ if os.getuid() != 0:
     app.logger.disabled = True
 
 with tempfile.NamedTemporaryFile("x", suffix=".db") as db_file:
-    flag = (
-        Path("/flag").read_text().strip()
-        if os.geteuid() == 0
-        else "pwn.college{fake_flag}"
-    )
+    flag = Path("/flag").read_text().strip()
 
     with app.app_context():
         db = get_db()

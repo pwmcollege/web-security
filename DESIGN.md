@@ -1,27 +1,13 @@
 # Frontend design
 
-Build the smallest page that makes the challenge mechanic reachable and legible.
-The frontend is scaffolding for the lesson, not the lesson itself: a learner
-should see the request, form, or response the challenge is about, with nothing
-competing for attention. Preserve challenge mechanics as required by
-[DEVELOPMENT.md](DEVELOPMENT.md).
-
-A few modules are the exception, where the rendered page is itself the attack
-surface. Do not minimize those ad hoc; see [MIGRATION.md](MIGRATION.md).
-
-## No styling layer
-
-- No CSS: no stylesheet, no `<style>` block, no inline `style` attribute. Rely
-  on the browser's default rendering, which is already legible and which
-  reflows and scales on its own.
-- No framework or design system: no Tailwind, no theme tokens, no CDN or
-  committed UI asset, no icon library, no web font.
-- No decoration: no wordmark, badge, spinner, toast, or dialog added for looks.
-  A control exists because the mechanic needs it.
+Build the smallest page that lets a learner see and use the request, form or
+response the lesson covers. Apply this standard to new pages and to pages
+being converted. Check [Frontend migration](MIGRATION.md) before changing
+an existing surface. Some lessons depend on the rendered page itself.
 
 ## Document shape
 
-Start every standalone page with these lines, in this order:
+Start every standalone page with these five lines in order.
 
 ```html
 <!DOCTYPE html>
@@ -31,46 +17,52 @@ Start every standalone page with these lines, in this order:
 <title>...</title>
 ```
 
-The empty-data favicon stops the browser's default `/favicon.ico` request,
-which would otherwise show up as noise in logs and solves. Give every page a
-real `<title>`.
+Replace `...` with a meaningful page title. The empty data URL prevents a
+separate request for `/favicon.ico` from appearing in logs and test traffic.
 
-## Semantic markup
+## Browser defaults
 
-- Use real landmarks and headings: `main`, `header`, `article`, `section`, and
-  `h1`–`h3` in order. Let structure, not styling, carry the page.
-- Give every input a visible `<label>` tied by `for`/`id`, plus `autocomplete`
-  and `required` where they apply. A single `<button>` submits a form.
-- Announce errors and status with `role="alert"` and `role="status"`, not with
-  color or placement.
-- Open a secondary form, such as compose or upload, from a `popover` button
-  rather than leaving it on the page. Keep the trigger and the form reachable
-  by keyboard.
+Let the browser render, scale and reflow the page. Leave out stylesheets,
+`<style>` blocks and inline `style` attributes. Skip frameworks, Tailwind,
+theme tokens, UI assets from a CDN or the repo, icon libraries and web fonts.
 
-## Templates
+Keep only controls the lesson needs. Omit decorative wordmarks, badges,
+spinners, toasts and dialogs.
 
-- Share a surface with Jinja inheritance: a `layout.html` with named blocks, a
-  per-surface template that fills them, and a thin per-challenge template that
-  overrides only what differs. Keep display logic and string building in the
-  route, not the template (see [CODING.md](CODING.md)).
-- Point browser links, form actions, and fetches at workspace-relative `./`
-  paths, split between page and `/api/` routes per [CODING.md](CODING.md).
-- Expose the hooks a solve, victim, or test depends on as `data-*` attributes,
-  and keep their names stable.
+## Markup and forms
 
-## JavaScript
+- Use `main`, `header`, `article` and `section` to group related content.
+  Keep headings in order from `h1` through `h3`.
+- Give each input a visible `<label>` with a `for` matching the input's `id`.
+  Set `autocomplete` and `required` where applicable. Use one submit
+  `<button>` per form.
+- Open secondary forms such as compose or upload from a `popover` button.
+  Make both the trigger and the form reachable by keyboard.
+- Announce errors with `role="alert"` and updates with `role="status"`.
+  Color and placement alone cannot communicate these changes reliably.
 
-Ship none unless the mechanic needs it. When it does, keep it to a single small
-`defer` script, or one inline `<script>` for a self-contained widget, and load
-it only on the pages that use it. Query elements where you wire them and avoid
-top-level global state (see [CODING.md](CODING.md)).
+## Templates and scripts
+
+Share layouts through Jinja inheritance. Define named blocks in `layout.html`,
+fill them in a template for each shared page and override only the differences
+in a thin challenge template. Prepare display values and strings in the route.
+
+Use workspace-relative paths for links, form actions and fetches. Follow
+[CODING.md](CODING.md) for page and API routes. Keep the `data-*` attributes
+used by tests, victims and solves stable.
+
+Only add JavaScript when the lesson needs it. Load one small script with
+`defer` on the pages that use it, or one inline `<script>` for a self-contained
+widget. Query elements where you wire them and keep state local.
 
 ## Checks
 
-- The page is valid HTML and passes `djlint` (see [CODING.md](CODING.md)).
-- It renders in the target image's browser
-  (see [INFRASTRUCTURE.md](INFRASTRUCTURE.md)) with no console errors, and every
-  form posts to the route it should.
-- The challenge mechanic still works end to end: run the solve locally
-  (see [WRITEUPS.md](WRITEUPS.md)).
-- No CSS, framework asset, icon, font, or unused script slipped back in.
+1. Validate the HTML and run the [djLint checks](CODING.md). Check for stray
+   styles, UI assets, icons, fonts and unused scripts.
+2. Follow [deployment verification](INFRASTRUCTURE.md#verify-deployment).
+   In the image's Chromium, check for console errors and verify each form's
+   method and destination within the
+   [approved scope](DEVELOPMENT.md#challenge-integrity).
+3. Verify end-to-end behavior with a [local solve](WRITEUPS.md) only when
+   the author explicitly requests and approves it. Report any checks left
+   unverified.
