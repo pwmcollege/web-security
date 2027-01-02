@@ -85,8 +85,14 @@ resources:
   - id: mxss-table
     name: Parser Disagreement
     type: challenge
+  - id: mxss-noscript
+    name: Scripting Disabled
+    type: challenge
   - id: mxss-namespace
     name: Namespace Confusion
+    type: challenge
+  - id: mxss-svg
+    name: Picture the Parser
     type: challenge
   - type: header
     content: Filters

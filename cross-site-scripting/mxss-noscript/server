@@ -1,0 +1,68 @@
+#!/usr/bin/exec-suid -- /usr/local/bin/python -I
+
+import os
+
+import html5lib
+from flask import Flask, render_template, request
+
+app = Flask(__name__, root_path="/challenge")
+
+
+ALLOWED_TAGS = {"html", "head", "body", "noscript", "p"}
+ALLOWED_ATTRS = {"p": {"title"}}
+
+
+def strip(node):
+    for child in list(node.childNodes):
+        if child.nodeType != child.ELEMENT_NODE:
+            continue
+
+        name = child.tagName.lower()
+
+        if name not in ALLOWED_TAGS:
+            node.removeChild(child)
+            continue
+
+        allowed = ALLOWED_ATTRS.get(name, set())
+
+        for attr in list(child.attributes.keys()):
+            if attr.lower() not in allowed:
+                child.removeAttribute(attr)
+
+        strip(child)
+
+
+def sanitize(html):
+    dom = html5lib.parse(html, treebuilder="dom")
+    strip(dom)
+
+    rendered = html5lib.serialize(
+        dom,
+        tree="dom",
+        quote_attr_values="always",
+        omit_optional_tags=False,
+    )
+
+    opening = rendered.find("<body>")
+    closing = rendered.rfind("</body>")
+
+    return rendered[opening + len("<body>") : closing]
+
+
+@app.route("/", methods=["GET"])
+def index():
+    msg = request.args.get("msg", "")
+    sanitized = sanitize(msg) if msg else ""
+    return render_template("index.html", msg=msg, sanitized=sanitized)
+
+
+app.config["SECRET_KEY"] = os.urandom(64)
+app.config["SERVER_NAME"] = "challenge.internal"
+app.run(
+    "challenge.internal",
+    443,
+    ssl_context=(
+        "/etc/ssl/certs/internal.cert.pem",
+        "/etc/ssl/private/internal.key.pem",
+    ),
+)
