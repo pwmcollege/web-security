@@ -1,6 +1,5 @@
 #!/usr/local/bin/python -I
 
-import fcntl
 import json
 import os
 import secrets
@@ -163,9 +162,6 @@ def validate_request():
             "error": "The signed-in account changed. Reopen your mailbox.",
         }, 409
 
-    if request.endpoint == "send_message":
-        retry_staging_cleanup()
-
 
 @app.after_request
 def set_response_headers(response):
@@ -319,81 +315,6 @@ def attachment_path(file):
     return attachments_dir / file["storage_key"] / file["name"]
 
 
-def cleanup_staging(path):
-    try:
-        shutil.rmtree(path)
-
-    except FileNotFoundError:
-        pass
-
-    except OSError as error:
-        app.logger.warning("Upload staging cleanup will be retried: %s", error)
-
-
-def release_staging(path, descriptor):
-    try:
-        cleanup_staging(path)
-
-    finally:
-        try:
-            os.close(descriptor)
-
-        except OSError as error:
-            app.logger.warning("Upload staging lock release failed: %s", error)
-
-
-def stage_upload(cleanup, upload, name):
-    staging = attachments_dir.parent / "staging"
-
-    with ExitStack() as lock:
-        root = os.open(staging, os.O_RDONLY | os.O_DIRECTORY)
-        lock.callback(os.close, root)
-        fcntl.flock(root, fcntl.LOCK_EX)
-        path = Path(tempfile.mkdtemp(dir=staging))
-        descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-        fcntl.flock(descriptor, fcntl.LOCK_EX)
-        cleanup.callback(release_staging, path, descriptor)
-
-    upload.save(path / name)
-    return path
-
-
-def retry_staging_cleanup():
-    try:
-        sweep_staging()
-
-    except OSError as error:
-        app.logger.warning("Upload staging cleanup deferred: %s", error)
-
-
-def sweep_staging():
-    staging = attachments_dir.parent / "staging"
-
-    with ExitStack() as lock:
-        root = os.open(staging, os.O_RDONLY | os.O_DIRECTORY)
-        lock.callback(os.close, root)
-
-        try:
-            fcntl.flock(root, fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-        except BlockingIOError:
-            return
-
-        for path in staging.iterdir():
-            try:
-                with ExitStack() as entry:
-                    descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-                    entry.callback(os.close, descriptor)
-                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    cleanup_staging(path)
-
-            except BlockingIOError, FileNotFoundError:
-                continue
-
-            except OSError as error:
-                app.logger.warning("Upload staging cleanup deferred: %s", error)
-
-
 @app.get(f"/api/attachments/<string(length={ATTACHMENT_ID_DIGITS}):file_id>")
 def download_attachment(file_id):
     db = get_db()
@@ -472,12 +393,7 @@ def send_message():
     ):
         return {"error": "Choose a valid filename of at most 255 bytes"}, 400
 
-    with ExitStack() as cleanup, ExitStack() as rollback:
-        staged = [
-            (key, name, stage_upload(cleanup, upload, name))
-            for key, name, upload in uploads
-        ]
-
+    with ExitStack() as rollback:
         db.execute("BEGIN IMMEDIATE")
         rollback.callback(db.rollback)
         email = db.execute(
@@ -491,14 +407,14 @@ def send_message():
             ),
         ).lastrowid
 
-        for file_key, name, path in staged:
+        for file_key, name, upload in uploads:
             stored = Path(tempfile.mkdtemp(dir=attachments_dir))
             rollback.callback(shutil.rmtree, stored)
             if not insert_attachment(db, email, file_key, stored.name, name):
                 return {
                     "error": "Not enough attachment IDs left. Restart the challenge container to attach more files."
                 }, 422
-            (path / name).replace(stored / name)
+            upload.save(stored / name)
 
         deliver_message(db, email, sender, recipient)
         db.commit()
@@ -517,7 +433,6 @@ with (
 ):
     attachments_dir = Path(directory) / "attachments"
     attachments_dir.mkdir()
-    (Path(directory) / "staging").mkdir()
 
     with app.app_context():
         initialize_database()

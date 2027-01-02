@@ -6,7 +6,8 @@ per working context, not once per message. An unchanged guide already present
 in full counts; a summary, filename, or another agent’s read does not.
 
 - [CODING.md](CODING.md): code, templates, guides, formatting, and lint.
-- [DESIGN.md](DESIGN.md): frontend visual hierarchy, interaction, and QA.
+- [DESIGN.md](DESIGN.md): minimal frontend standard and checks.
+- [MIGRATION.md](MIGRATION.md): converting challenge frontends to the minimal standard.
 - [DESCRIPTIONS.md](DESCRIPTIONS.md): learner-facing descriptions and hints.
 - [DEVELOPMENT.md](DEVELOPMENT.md): challenge files, shared links, and `.init`.
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md): runtime, deployment, and routing.
