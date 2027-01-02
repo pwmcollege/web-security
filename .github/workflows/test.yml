@@ -23,7 +23,7 @@ on:
         type: string
 
 concurrency:
-  group: solve-${{ github.event_name }}-${{ github.ref }}
+  group: test-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -31,9 +31,9 @@ permissions:
   contents: read
 
 jobs:
-  solve:
-    name: Test dojo
-    uses: pwmcollege/dojo-ci/.github/workflows/solve.yml@v1
+  test:
+    name: Dojo
+    uses: pwmcollege/dojo-ci/.github/workflows/test.yml@v2
 
     with:
       mode: ${{ inputs.mode || 'auto' }}
